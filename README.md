@@ -84,10 +84,12 @@ Integrated General Management & Information System (IGMIS) is a full-stack learn
 
 | Role | Permissions |
 | --- | --- |
-| `ADMIN` | Full CRUD across all modules |
-| `COORDINATOR` | Add-only (can record payments/expenses; cannot edit or delete) |
-| `TEACHER` | Academic data access (results, attendance) |
+| `ADMIN` | Everything, including the Users & Roles page (`/users`): create logins, change roles, reset passwords, deactivate |
+| `COORDINATOR` | Data entry: views and adds students, payments, expenses, results and attendance; cannot edit or delete |
+| `TEACHER` | Views students and reports; adds, edits and deletes results and attendance |
 | `STUDENT` | Read-only access to own data via student portal |
+
+The server enforces these in `backend/config/permissions.py`. `backend/accounts/test_roles.py` checks every endpoint for every role.
 
 ## 🚀 Getting Started
 

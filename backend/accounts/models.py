@@ -6,7 +6,7 @@ from django.core.validators import RegexValidator
 class User(AbstractUser):
     """
     Custom User model extending Django's AbstractUser.
-    Supports three roles: Admin, Teacher, and Student.
+    The role decides what a user may do; see config/permissions.py.
     """
     
     ROLE_CHOICES = [
@@ -63,6 +63,12 @@ class User(AbstractUser):
     
     def __str__(self):
         return f"{self.get_full_name() or self.username} ({self.get_role_display()})"
+    
+    @classmethod
+    def active_admins(cls):
+        return cls.objects.filter(
+            models.Q(role='ADMIN') | models.Q(is_superuser=True), is_active=True,
+        )
     
     def get_full_name(self):
         """Return the first_name plus the last_name, with a space in between."""

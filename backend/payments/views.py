@@ -4,10 +4,9 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Count, Sum
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from config.permissions import IsAdminOrCoordinatorCreateOnly
+from config.permissions import COORDINATOR, OwnRecordsMixin, RolePermission
 
 from .models import (
     AdmissionRecord,
@@ -33,13 +32,16 @@ from .serializers import (
 )
 
 
-class PaymentViewSet(viewsets.ModelViewSet):
+class PaymentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     """
     ViewSet for Payment model CRUD operations.
     """
 
     queryset = Payment.objects.select_related('student', 'student__user').all()
-    permission_classes = [IsAdminOrCoordinatorCreateOnly]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve', 'recent', 'student_payments')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['student', 'payment_method', 'payment_date', 'fee_type', 'semester']
     search_fields = [
@@ -132,7 +134,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
     def recent(self, request):
         """Get recent payments (last 30 days)."""
         thirty_days_ago = datetime.now() - timedelta(days=30)
-        recent_payments = self.queryset.filter(payment_date__gte=thirty_days_ago)
+        recent_payments = self.get_queryset().filter(payment_date__gte=thirty_days_ago)
 
         page = self.paginate_queryset(recent_payments)
         if page is not None:
@@ -153,7 +155,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        payments = self.queryset.filter(student__id=student_id)
+        payments = self.get_queryset().filter(student__id=student_id)
         serializer = self.get_serializer(payments, many=True)
         return Response(serializer.data)
 
@@ -163,7 +165,9 @@ class ExpenseCategoryViewSet(viewsets.ModelViewSet):
 
     queryset = ExpenseCategory.objects.all()
     serializer_class = ExpenseCategorySerializer
-    permission_classes = [IsAdminOrCoordinatorCreateOnly]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
+    add_roles = (COORDINATOR,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['kind', 'is_active']
     search_fields = ['name']
@@ -176,7 +180,9 @@ class ExpenseScheduleViewSet(viewsets.ModelViewSet):
 
     queryset = ExpenseSchedule.objects.select_related('category').all()
     serializer_class = ExpenseScheduleSerializer
-    permission_classes = [IsAdminOrCoordinatorCreateOnly]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
+    add_roles = (COORDINATOR,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['category', 'frequency', 'is_active']
     search_fields = ['payee', 'category__name']
@@ -193,7 +199,9 @@ class ExpenseViewSet(viewsets.ModelViewSet):
         'created_by', 'category', 'schedule', 'schedule__category',
     ).all()
     serializer_class = ExpenseSerializer
-    permission_classes = [IsAdminOrCoordinatorCreateOnly]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
+    add_roles = (COORDINATOR,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['category', 'schedule', 'expense_type', 'expense_date']
     search_fields = ['description', 'paid_to', 'period_label', 'category__name']
@@ -294,7 +302,7 @@ class ExpenseViewSet(viewsets.ModelViewSet):
         return Response({'categories': rows, 'totals': totals})
 
 
-class SemesterSummaryViewSet(viewsets.ModelViewSet):
+class SemesterSummaryViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     """
     Per-student-per-semester financial summary (dues, balances, attendance).
     Sourced from Excel ledger originally; admins can edit receivable fees.
@@ -302,7 +310,10 @@ class SemesterSummaryViewSet(viewsets.ModelViewSet):
 
     queryset = SemesterSummary.objects.select_related('student', 'student__user').all()
     serializer_class = SemesterSummarySerializer
-    permission_classes = [IsAdminOrCoordinatorCreateOnly]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['student', 'semester', 'program', 'intake_batch']
     search_fields = ['student__roll_number', 'student__full_name']
@@ -352,13 +363,6 @@ class SemesterSummaryViewSet(viewsets.ModelViewSet):
           "fields": {"semester_fee": 1000, ...}  // only EDITABLE_FEE_FIELDS
         }
         """
-        user = request.user
-        if not (user.is_superuser or getattr(user, "role", None) == "ADMIN"):
-            return Response(
-                {'error': 'Only admins can bulk-edit receivables.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         scope = (request.data.get('scope') or '').strip()
         target = request.data.get('target') or {}
         raw_fields = request.data.get('fields') or {}
@@ -444,7 +448,8 @@ class SemesterSummaryViewSet(viewsets.ModelViewSet):
 class AdmissionRecordViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AdmissionRecord.objects.select_related('student', 'student__user').all()
     serializer_class = AdmissionRecordSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['program', 'intake_batch']
     search_fields = ['roll_number', 'name', 'registration_number']
@@ -455,7 +460,8 @@ class AdmissionRecordViewSet(viewsets.ReadOnlyModelViewSet):
 class DailyAccountViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = DailyAccount.objects.all()
     serializer_class = DailyAccountSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['year_group', 'date']
     search_fields = ['description']
@@ -491,7 +497,8 @@ class DailyAccountViewSet(viewsets.ReadOnlyModelViewSet):
 class FeeStructureViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = FeeStructure.objects.all()
     serializer_class = FeeStructureSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR,)
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_fields = ['program']
     ordering_fields = ['order']

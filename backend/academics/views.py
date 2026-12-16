@@ -1,12 +1,17 @@
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 from django_filters.rest_framework import DjangoFilterBackend
+from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.http import FileResponse
 from datetime import datetime
+
+from config.permissions import (
+    ADMIN, COORDINATOR, STUDENT, TEACHER, OwnRecordsMixin, RolePermission, role_of,
+)
 
 from .models import MajorMinorOption, Subject, Exam, Result, Attendance
 from .serializers import (
@@ -24,7 +29,10 @@ class MajorMinorOptionViewSet(viewsets.ModelViewSet):
     """
     queryset = MajorMinorOption.objects.filter(is_active=True)
     serializer_class = MajorMinorOptionSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve', 'by_course')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'option_type', 'is_active']
     search_fields = ['name', 'code', 'description']
@@ -52,7 +60,10 @@ class SubjectViewSet(viewsets.ModelViewSet):
     """
     queryset = Subject.objects.select_related('course', 'major').all()
     serializer_class = SubjectSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve', 'by_semester')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'course_code', 'semester', 'subject_type', 'major', 'is_active']
     search_fields = ['name', 'code', 'description']
@@ -95,7 +106,10 @@ class ExamViewSet(viewsets.ModelViewSet):
     ViewSet for Exam model CRUD operations
     """
     queryset = Exam.objects.select_related('subject').all()
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve', 'upcoming')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['exam_type', 'course', 'semester', 'subject', 'exam_date']
     search_fields = ['name', 'description', 'subject__name']
@@ -188,14 +202,21 @@ class ExamViewSet(viewsets.ModelViewSet):
         })
 
 
-class ResultViewSet(viewsets.ModelViewSet):
+class ResultViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     """
     ViewSet for Result model CRUD operations
     """
     queryset = Result.objects.select_related(
         'student', 'student__user', 'exam', 'subject'
     ).all()
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR, TEACHER)
+    change_roles = (TEACHER,)
+    add_actions = ('bulk_upload',)
+    student_actions = (
+        'list', 'retrieve', 'student_results', 'report_card', 'generate_report_card',
+    )
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['student', 'exam', 'subject']
     search_fields = [
@@ -232,7 +253,8 @@ class ResultViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'])
     def bulk_upload(self, request):
         """
-        Bulk upload results from CSV data
+        Bulk upload results from CSV data. Roles that may only add records get
+        an error for a result that already exists; others overwrite it.
         Expected format: student_id, subject_code, marks_obtained, remarks
         """
         exam_id = request.data.get('exam_id')
@@ -255,6 +277,7 @@ class ResultViewSet(viewsets.ModelViewSet):
         # Validate and create results
         created_results = []
         errors = []
+        may_change = role_of(request.user) in (ADMIN, *self.change_roles)
         
         from accounts.models import Student
         
@@ -271,8 +294,11 @@ class ResultViewSet(viewsets.ModelViewSet):
                         code=serializer.validated_data['subject_code']
                     )
                     
-                    # Create or update result
-                    result, created = Result.objects.update_or_create(
+                    save = (
+                        Result.objects.update_or_create if may_change
+                        else Result.objects.get_or_create
+                    )
+                    result, created = save(
                         student=student,
                         exam=exam,
                         subject=subject,
@@ -281,6 +307,12 @@ class ResultViewSet(viewsets.ModelViewSet):
                             'remarks': serializer.validated_data.get('remarks', '')
                         }
                     )
+                    if not created and not may_change:
+                        errors.append({
+                            'row': idx + 1,
+                            'error': 'Result already exists and your role cannot change it'
+                        })
+                        continue
                     
                     created_results.append(ResultSerializer(result).data)
                     
@@ -318,7 +350,7 @@ class ResultViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        results = self.queryset.filter(student__id=student_id)
+        results = self.get_queryset().filter(student__id=student_id)
         
         page = self.paginate_queryset(results)
         if page is not None:
@@ -392,6 +424,13 @@ class ResultViewSet(viewsets.ModelViewSet):
                 {'error': 'student_id parameter is required'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        
+        if role_of(request.user) == STUDENT:
+            profile = getattr(request.user, 'student_profile', None)
+            if not profile or str(profile.pk) != student_id:
+                return Response(
+                    {'error': 'Student not found'}, status=status.HTTP_404_NOT_FOUND
+                )
         
         try:
             pdf_buffer = generate_report_card(student_id, exam_id, exam_type)
@@ -479,7 +518,7 @@ class AttendancePagination(PageNumberPagination):
     max_page_size = 100
 
 
-class AttendanceViewSet(viewsets.ModelViewSet):
+class AttendanceViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     """
     ViewSet for Attendance model CRUD operations with additional endpoints
     for attendance management workflow.
@@ -487,7 +526,12 @@ class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.select_related(
         'student', 'student__user', 'subject'
     ).all()
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR, TEACHER)
+    change_roles = (TEACHER,)
+    add_actions = ('bulk_submit',)
+    student_actions = ('list', 'retrieve', 'student_attendance')
     pagination_class = AttendancePagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'intake', 'semester', 'subject', 'date', 'status']
@@ -641,10 +685,13 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         })
     
     @action(detail=False, methods=['post'])
+    @transaction.atomic
     def bulk_submit(self, request):
         """
         Bulk endpoint to save/update attendance for all students in the list.
-        Creates new records or updates existing ones.
+        Creates new records or updates existing ones. Roles that may only add
+        records can fill in missing students, but the whole request is refused
+        if it would change a mark that is already saved.
         """
         course = request.data.get('course')
         intake = request.data.get('intake')
@@ -681,6 +728,7 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         created_count = 0
         updated_count = 0
         errors = []
+        may_change = role_of(request.user) in (ADMIN, *self.change_roles)
         
         for item in attendance_list:
             serializer = BulkAttendanceSerializer(data=item)
@@ -693,8 +741,12 @@ class AttendanceViewSet(viewsets.ModelViewSet):
             
             try:
                 student = Student.objects.get(id=serializer.validated_data['student_id'])
+                save = (
+                    Attendance.objects.update_or_create if may_change
+                    else Attendance.objects.get_or_create
+                )
                 
-                attendance, created = Attendance.objects.update_or_create(
+                attendance, created = save(
                     student=student,
                     subject=subject,
                     date=selected_date,
@@ -709,8 +761,13 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 
                 if created:
                     created_count += 1
-                else:
+                elif may_change:
                     updated_count += 1
+                elif attendance.status != serializer.validated_data['status']:
+                    raise PermissionDenied(
+                        'Attendance is already saved for this class. '
+                        'Your role can add records but not change them.'
+                    )
                     
             except Student.DoesNotExist:
                 errors.append({
@@ -984,7 +1041,7 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         student_id = request.query_params.get('student_id')
         subject_id = request.query_params.get('subject')
 
-        if getattr(request.user, 'role', None) == 'STUDENT':
+        if role_of(request.user) == STUDENT:
             student_profile = getattr(request.user, 'student_profile', None)
             if not student_profile:
                 return Response(
@@ -998,7 +1055,7 @@ class AttendanceViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        queryset = self.queryset.filter(student_id=student_id)
+        queryset = self.get_queryset().filter(student_id=student_id)
         
         if subject_id:
             queryset = queryset.filter(subject_id=subject_id)

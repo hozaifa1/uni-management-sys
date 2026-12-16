@@ -1,9 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Search, Edit, Trash2, Eye, Download, FileText, Phone, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { canAddRecords, canEditRecords } from '../utils/roles';
 import AddStudentModal from '../components/students/AddStudentModal';
 import StudentDetailModal from '../components/students/StudentDetailModal';
 import EditStudentModal from '../components/students/EditStudentModal';
@@ -25,6 +28,9 @@ const INTAKE_OPTIONS = {
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
 const StudentsPage = () => {
+  const { user } = useAuth();
+  const canAdd = canAddRecords(user);
+  const canEdit = canEditRecords(user);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -32,7 +38,9 @@ const StudentsPage = () => {
   const [selectedIntake, setSelectedIntake] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('');
   const [selectedSession, setSelectedSession] = useState('');
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [searchParams] = useSearchParams();
+  // The Users page links here with ?add=1 to add a student.
+  const [showAddModal, setShowAddModal] = useState(canAdd && searchParams.has('add'));
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
   const [selectedStudentForView, setSelectedStudentForView] = useState(null);
@@ -280,13 +288,15 @@ const StudentsPage = () => {
             <MapPin className="w-4 h-4" />
             Addresses
           </button>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
-          >
-            <Plus className="w-5 h-5" />
-            Add Student
-          </button>
+          {canAdd && (
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
+            >
+              <Plus className="w-5 h-5" />
+              Add Student
+            </button>
+          )}
         </div>
       </div>
 
@@ -463,21 +473,28 @@ const StudentsPage = () => {
                         <button
                           onClick={() => setSelectedStudentForView(student)}
                           className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="View"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button
-                          onClick={() => setSelectedStudentForEdit(student)}
-                          className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(student.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canEdit && (
+                          <>
+                            <button
+                              onClick={() => setSelectedStudentForEdit(student)}
+                              className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                              title="Edit"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteClick(student.id)}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              title="Delete"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -485,7 +502,7 @@ const StudentsPage = () => {
               ) : (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-gray-500">
-                    No students found. Add your first student to get started!
+                    No students found.
                   </td>
                 </tr>
               )}

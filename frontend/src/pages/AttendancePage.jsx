@@ -17,10 +17,16 @@ import {
   RefreshCw
 } from 'lucide-react';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { canCorrectMarks } from '../utils/roles';
 
 const ALL_SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
 const AttendancePage = () => {
+  const { user } = useAuth();
+  const canEdit = canCorrectMarks(user);
+  // Without edit rights, marks that are already saved stay as they are.
+  const isLocked = (student) => !canEdit && Boolean(student.attendance_id);
   const [activeTab, setActiveTab] = useState('log');
   
   // Preloaded data (fetched once on mount)
@@ -290,7 +296,7 @@ const AttendancePage = () => {
       setHasExistingAttendance(response.data.has_existing_attendance);
       
       if (response.data.has_existing_attendance) {
-        showToast('Attendance already exists for this date. You can edit it.', 'info');
+        showToast(`Attendance already exists for this date.${canEdit ? ' You can edit it.' : ''}`, 'info');
       }
     } catch (error) {
       console.error('Error loading roster:', error);
@@ -302,18 +308,18 @@ const AttendancePage = () => {
 
   const toggleStudentStatus = (studentId) => {
     setRoster(roster.map(student => 
-      student.id === studentId 
+      student.id === studentId && !isLocked(student)
         ? { ...student, status: student.status === 'present' ? 'absent' : 'present' }
         : student
     ));
   };
 
   const markAllPresent = () => {
-    setRoster(roster.map(student => ({ ...student, status: 'present' })));
+    setRoster(roster.map(student => (isLocked(student) ? student : { ...student, status: 'present' })));
   };
 
   const markAllAbsent = () => {
-    setRoster(roster.map(student => ({ ...student, status: 'absent' })));
+    setRoster(roster.map(student => (isLocked(student) ? student : { ...student, status: 'absent' })));
   };
 
   const saveAttendance = async () => {
@@ -338,11 +344,11 @@ const AttendancePage = () => {
         attendance: attendanceData
       });
 
+      await loadRoster(); // marks the saved rows as saved
       showToast('Attendance saved successfully!', 'success');
-      setHasExistingAttendance(true);
     } catch (error) {
       console.error('Error saving attendance:', error);
-      showToast('Failed to save attendance', 'error');
+      showToast(error.response?.status === 403 ? error.response.data.detail : 'Failed to save attendance', 'error');
     } finally {
       setSavingAttendance(false);
     }
@@ -744,7 +750,9 @@ const AttendancePage = () => {
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0" />
                 <p className="text-amber-800 text-sm">
-                  Attendance already exists for this date. Changes will update the existing records.
+                  {canEdit
+                    ? 'Attendance already exists for this date. Changes will update the existing records.'
+                    : 'Attendance already exists for this date. Saved marks are locked; you can only add students who have no mark yet.'}
                 </p>
               </div>
             )}
@@ -790,7 +798,9 @@ const AttendancePage = () => {
                     <div
                       key={student.id}
                       onClick={() => toggleStudentStatus(student.id)}
-                      className={`relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 transform hover:scale-[1.02] ${
+                      className={`relative p-4 rounded-xl border-2 transition-all duration-200 ${
+                        isLocked(student) ? 'cursor-not-allowed opacity-70' : 'cursor-pointer transform hover:scale-[1.02]'
+                      } ${
                         student.status === 'present'
                           ? 'border-green-500 bg-green-50 shadow-green-100'
                           : 'border-red-500 bg-red-50 shadow-red-100'
@@ -826,7 +836,7 @@ const AttendancePage = () => {
                 <div className="flex justify-end pt-4">
                   <button
                     onClick={saveAttendance}
-                    disabled={savingAttendance}
+                    disabled={savingAttendance || roster.every(isLocked)}
                     className="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-medium hover:from-purple-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
                     {savingAttendance ? (
@@ -834,7 +844,7 @@ const AttendancePage = () => {
                     ) : (
                       <Save className="w-5 h-5" />
                     )}
-                    {hasExistingAttendance ? 'Update Attendance' : 'Save Attendance'}
+                    {hasExistingAttendance && canEdit ? 'Update Attendance' : 'Save Attendance'}
                   </button>
                 </div>
               </div>
@@ -869,22 +879,24 @@ const AttendancePage = () => {
                     <ChevronRight className="w-5 h-5 rotate-180" />
                     Back to History
                   </button>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setEditingSession(!editingSession)}
-                      className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-all flex items-center gap-2"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                      Edit Date
-                    </button>
-                    <button
-                      onClick={deleteSession}
-                      className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-all flex items-center gap-2"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Delete
-                    </button>
-                  </div>
+                  {canEdit && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setEditingSession(!editingSession)}
+                        className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-all flex items-center gap-2"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                        Edit Date
+                      </button>
+                      <button
+                        onClick={deleteSession}
+                        className="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-all flex items-center gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Session Info */}
@@ -968,7 +980,7 @@ const AttendancePage = () => {
                           <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Student ID</th>
                           <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Name</th>
                           <th className="px-4 py-3 text-center text-sm font-medium text-gray-600">Status</th>
-                          <th className="px-4 py-3 text-center text-sm font-medium text-gray-600">Action</th>
+                          {canEdit && <th className="px-4 py-3 text-center text-sm font-medium text-gray-600">Action</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -985,18 +997,20 @@ const AttendancePage = () => {
                                 {record.status === 'present' ? 'Present' : 'Absent'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-center">
-                              <button
-                                onClick={() => updateAttendanceStatus(record.id, record.status === 'present' ? 'absent' : 'present')}
-                                className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                                  record.status === 'present'
-                                    ? 'bg-red-100 text-red-700 hover:bg-red-200'
-                                    : 'bg-green-100 text-green-700 hover:bg-green-200'
-                                }`}
-                              >
-                                Mark {record.status === 'present' ? 'Absent' : 'Present'}
-                              </button>
-                            </td>
+                            {canEdit && (
+                              <td className="px-4 py-3 text-center">
+                                <button
+                                  onClick={() => updateAttendanceStatus(record.id, record.status === 'present' ? 'absent' : 'present')}
+                                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+                                    record.status === 'present'
+                                      ? 'bg-red-100 text-red-700 hover:bg-red-200'
+                                      : 'bg-green-100 text-green-700 hover:bg-green-200'
+                                  }`}
+                                >
+                                  Mark {record.status === 'present' ? 'Absent' : 'Present'}
+                                </button>
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>

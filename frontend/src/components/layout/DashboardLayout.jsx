@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, ChevronDown, User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { ROLE_LABELS, roleOf } from '../../utils/roles';
 import Sidebar from './Sidebar';
 
 const DashboardLayout = ({ children }) => {
@@ -9,7 +10,7 @@ const DashboardLayout = ({ children }) => {
   const navigate = useNavigate();
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef(null);
-  const userRole = user?.role || user?.user?.role || 'STUDENT';
+  const userRole = roleOf(user);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -73,8 +74,8 @@ const DashboardLayout = ({ children }) => {
                           ? `${user.first_name} ${user.last_name}`
                           : user?.username || 'User'}
                       </p>
-                      <p className="text-xs text-gray-500 capitalize">
-                        {user?.role || user?.user?.role || 'Student'}
+                      <p className="text-xs text-gray-500">
+                        {ROLE_LABELS[userRole]}
                       </p>
                     </div>
                     <button

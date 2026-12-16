@@ -13,6 +13,7 @@ import PaymentsPage from './pages/PaymentsPage';
 import ExpensesPage from './pages/ExpensesPage';
 import ReportsPage from './pages/ReportsPage';
 import AttendancePage from './pages/AttendancePage';
+import UsersPage from './pages/UsersPage';
 import StudentDashboard from './pages/student/StudentDashboard';
 import MyResults from './pages/student/MyResults';
 import MyPayments from './pages/student/MyPayments';
@@ -69,7 +70,7 @@ function App() {
           <Route
             path="/home"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'TEACHER', 'STUDENT']}>
+              <ProtectedRoute>
                 <LandingPage />
               </ProtectedRoute>
             }
@@ -79,7 +80,7 @@ function App() {
           <Route
             path="/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR']}>
                 <DashboardLayout>
                   <DashboardPage />
                 </DashboardLayout>
@@ -89,9 +90,19 @@ function App() {
           <Route
             path="/students"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'TEACHER']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR', 'TEACHER']}>
                 <DashboardLayout>
                   <StudentsPage />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <DashboardLayout>
+                  <UsersPage />
                 </DashboardLayout>
               </ProtectedRoute>
             }
@@ -112,7 +123,7 @@ function App() {
           <Route
             path="/payments"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR']}>
                 <DashboardLayout>
                   <PaymentsPage />
                 </DashboardLayout>
@@ -122,7 +133,7 @@ function App() {
           <Route
             path="/expenses"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR']}>
                 <DashboardLayout>
                   <ExpensesPage />
                 </DashboardLayout>
@@ -132,7 +143,7 @@ function App() {
           <Route
             path="/results"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'TEACHER']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR', 'TEACHER']}>
                 <DashboardLayout>
                   <ResultsPage />
                 </DashboardLayout>
@@ -142,7 +153,7 @@ function App() {
           <Route
             path="/reports"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'TEACHER']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR', 'TEACHER']}>
                 <DashboardLayout>
                   <ReportsPage />
                 </DashboardLayout>
@@ -152,7 +163,7 @@ function App() {
           <Route
             path="/attendance"
             element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'TEACHER']}>
+              <ProtectedRoute allowedRoles={['ADMIN', 'COORDINATOR', 'TEACHER']}>
                 <DashboardLayout>
                   <AttendancePage />
                 </DashboardLayout>

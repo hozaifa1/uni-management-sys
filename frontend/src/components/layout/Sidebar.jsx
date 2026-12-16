@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { roleOf } from '../../utils/roles';
 import {
   Home,
   Users,
@@ -12,18 +13,15 @@ import {
   LogOut,
   Menu,
   X,
-  ClipboardCheck
+  ClipboardCheck,
+  UserCog
 } from 'lucide-react';
 import { useState } from 'react';
 
 const Sidebar = () => {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(true);
-  const userRole = user?.role || user?.user?.role || 'STUDENT';
-
-  // Debug: Log user object to see what we're getting
-  console.log('Sidebar - User object:', user);
-  console.log('Sidebar - Detected role:', userRole);
+  const userRole = roleOf(user);
 
   const navigation = {
     ADMIN: [
@@ -35,12 +33,23 @@ const Sidebar = () => {
       { name: 'Expenses', href: '/expenses', icon: Receipt },
       { name: 'Results', href: '/results', icon: BookOpen },
       { name: 'Reports', href: '/reports', icon: BarChart3 },
+      { name: 'Users & Roles', href: '/users', icon: UserCog },
+    ],
+    COORDINATOR: [
+      { name: 'Dashboard', href: '/dashboard', icon: Home },
+      { name: 'Students', href: '/students', icon: Users },
+      { name: 'Attendance', href: '/attendance', icon: ClipboardCheck },
+      { name: 'Payments', href: '/payments', icon: DollarSign },
+      { name: 'Expenses', href: '/expenses', icon: Receipt },
+      { name: 'Results', href: '/results', icon: BookOpen },
+      { name: 'Reports', href: '/reports', icon: BarChart3 },
     ],
     TEACHER: [
       { name: 'Dashboard', href: '/teacher/dashboard', icon: Home },
       { name: 'Students', href: '/students', icon: Users },
       { name: 'Attendance', href: '/attendance', icon: ClipboardCheck },
       { name: 'Results', href: '/results', icon: BookOpen },
+      { name: 'Reports', href: '/reports', icon: BarChart3 },
     ],
     STUDENT: [
       { name: 'Dashboard', href: '/student/dashboard', icon: Home },

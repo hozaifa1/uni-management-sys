@@ -8,6 +8,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { canAddRecords, canEditRecords } from '../utils/roles';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import ExpenseModal from '../components/expenses/ExpenseModal';
@@ -145,14 +146,14 @@ const DuesPanel = ({ overview, schedules, onRecord, onRefresh }) => {
 };
 
 // ---------------- Schedules Panel ----------------
-const SchedulesPanel = ({ schedules, canEdit, canDelete, onAdd, onEdit, onDelete }) => {
+const SchedulesPanel = ({ schedules, canAdd, canEdit, canDelete, onAdd, onEdit, onDelete }) => {
   if (!schedules) return <LoadingSkeleton />;
 
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
       <div className="flex items-center justify-between p-4 border-b border-gray-100">
         <h3 className="font-semibold text-gray-900">Recurring Obligations ({schedules.length})</h3>
-        {canEdit && (
+        {canAdd && (
           <button
             onClick={onAdd}
             className="flex items-center gap-2 px-3 py-2 text-sm bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700"
@@ -411,9 +412,9 @@ const LedgerPanel = ({ expenses, categories, canEdit, canDelete, onEdit, onDelet
 // ---------------- Main Page ----------------
 const ExpensesPage = () => {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'ADMIN' || user?.is_superuser;
-  const canEdit = isAdmin;
-  const canDelete = isAdmin;
+  const canAdd = canAddRecords(user);
+  const canEdit = canEditRecords(user);
+  const canDelete = canEdit;
 
   const [activeTab, setActiveTab] = useState('dues');
   const [loading, setLoading] = useState(true);
@@ -500,7 +501,7 @@ const ExpensesPage = () => {
           <h1 className="text-3xl font-bold text-gray-900">Expenses</h1>
           <p className="text-gray-600 mt-1">Track payables, recurring obligations, and outflows</p>
         </div>
-        {canEdit && (
+        {canAdd && (
           <button
             onClick={() => { setEditingExpense(null); setPresetCategoryId(null); setShowExpenseModal(true); }}
             className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 shadow-md"
@@ -576,6 +577,7 @@ const ExpensesPage = () => {
       {activeTab === 'schedules' && (
         <SchedulesPanel
           schedules={schedules}
+          canAdd={canAdd}
           canEdit={canEdit}
           canDelete={canDelete}
           onAdd={() => { setEditingSchedule(null); setShowScheduleModal(true); }}
@@ -599,7 +601,7 @@ const ExpensesPage = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-gray-100">
             <h3 className="font-semibold text-gray-900">Categories ({categories.length})</h3>
-            {canEdit && (
+            {canAdd && (
               <button
                 onClick={() => setShowCategoryModal(true)}
                 className="flex items-center gap-2 px-3 py-2 text-sm bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700"

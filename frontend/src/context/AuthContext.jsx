@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { login as apiLogin, logout as apiLogout, getCurrentUser, isAuthenticated as checkAuth } from '../services/api';
+import { login as apiLogin, logout as apiLogout, fetchCurrentUser, getCurrentUser, isAuthenticated as checkAuth } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -17,6 +17,8 @@ export const AuthProvider = ({ children }) => {
       if (authenticated) {
         const currentUser = getCurrentUser();
         setUser(currentUser);
+        // The role may have changed since this browser signed in.
+        fetchCurrentUser().then(setUser).catch(() => {});
       }
       
       setLoading(false);

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ROLE_LABELS, roleOf } from '../utils/roles';
 import {
   Home,
   Users,
@@ -10,13 +11,14 @@ import {
   BarChart3,
   ClipboardCheck,
   LogOut,
-  Sparkles
+  Sparkles,
+  UserCog
 } from 'lucide-react';
 
 const LandingPage = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const userRole = user?.role || user?.user?.role || 'STUDENT';
+  const userRole = roleOf(user);
 
   const moduleConfigs = {
     ADMIN: [
@@ -83,6 +85,72 @@ const LandingPage = () => {
         description: 'Generate and view reports',
         gradient: 'from-cyan-500 to-cyan-600',
         iconBg: 'bg-cyan-400'
+      },
+      {
+        name: 'Users & Roles',
+        href: '/users',
+        icon: UserCog,
+        description: 'Create logins, set roles and reset passwords',
+        gradient: 'from-indigo-500 to-indigo-600',
+        iconBg: 'bg-indigo-400'
+      }
+    ],
+    COORDINATOR: [
+      {
+        name: 'Dashboard',
+        href: '/dashboard',
+        icon: Home,
+        description: 'Overview of system statistics and quick insights',
+        gradient: 'from-blue-500 to-blue-600',
+        iconBg: 'bg-blue-400'
+      },
+      {
+        name: 'Students',
+        href: '/students',
+        icon: Users,
+        description: 'View students and add new ones',
+        gradient: 'from-emerald-500 to-emerald-600',
+        iconBg: 'bg-emerald-400'
+      },
+      {
+        name: 'Attendance',
+        href: '/attendance',
+        icon: ClipboardCheck,
+        description: 'Record daily attendance',
+        gradient: 'from-purple-500 to-purple-600',
+        iconBg: 'bg-purple-400'
+      },
+      {
+        name: 'Payments',
+        href: '/payments',
+        icon: DollarSign,
+        description: 'Record and view fee payments',
+        gradient: 'from-green-500 to-green-600',
+        iconBg: 'bg-green-400'
+      },
+      {
+        name: 'Expenses',
+        href: '/expenses',
+        icon: Receipt,
+        description: 'Record and view expenses',
+        gradient: 'from-orange-500 to-orange-600',
+        iconBg: 'bg-orange-400'
+      },
+      {
+        name: 'Results',
+        href: '/results',
+        icon: BookOpen,
+        description: 'Enter and view exam results',
+        gradient: 'from-rose-500 to-rose-600',
+        iconBg: 'bg-rose-400'
+      },
+      {
+        name: 'Reports',
+        href: '/reports',
+        icon: BarChart3,
+        description: 'Generate and view reports',
+        gradient: 'from-cyan-500 to-cyan-600',
+        iconBg: 'bg-cyan-400'
       }
     ],
     TEACHER: [
@@ -98,7 +166,7 @@ const LandingPage = () => {
         name: 'Students',
         href: '/students',
         icon: Users,
-        description: 'View and manage your students',
+        description: 'View student records',
         gradient: 'from-emerald-500 to-emerald-600',
         iconBg: 'bg-emerald-400'
       },
@@ -117,6 +185,14 @@ const LandingPage = () => {
         description: 'Enter and manage exam results',
         gradient: 'from-rose-500 to-rose-600',
         iconBg: 'bg-rose-400'
+      },
+      {
+        name: 'Reports',
+        href: '/reports',
+        icon: BarChart3,
+        description: 'Generate and view reports',
+        gradient: 'from-cyan-500 to-cyan-600',
+        iconBg: 'bg-cyan-400'
       }
     ],
     STUDENT: [
@@ -188,6 +264,7 @@ const LandingPage = () => {
                 <p className="mt-2 text-blue-100 max-w-md">
                   Access all your modules and features from the cards below. 
                   {userRole === 'ADMIN' && ' Manage your institution efficiently.'}
+                  {userRole === 'COORDINATOR' && ' You can view and add records.'}
                   {userRole === 'TEACHER' && ' Track your classes and student progress.'}
                   {userRole === 'STUDENT' && ' Stay on top of your academics.'}
                 </p>
@@ -196,7 +273,7 @@ const LandingPage = () => {
               <div className="flex items-center gap-4">
                 <div className="text-right hidden md:block">
                   <p className="text-sm text-blue-100">Logged in as</p>
-                  <p className="font-semibold text-white capitalize">{userRole.toLowerCase()}</p>
+                  <p className="font-semibold text-white">{ROLE_LABELS[userRole]}</p>
                 </div>
                 <button
                   onClick={logout}

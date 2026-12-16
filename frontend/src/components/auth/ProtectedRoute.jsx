@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { roleOf } from '../../utils/roles';
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { isAuthenticated, loading, user } = useAuth();
@@ -17,11 +18,9 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   }
 
   // Check role-based access if roles are specified
-  if (allowedRoles.length > 0 && user) {
-    const userRole = user.role || user.user?.role;
-    if (!allowedRoles.includes(userRole)) {
-      return <Navigate to="/dashboard" replace />;
-    }
+  if (allowedRoles.length > 0 && !allowedRoles.includes(roleOf(user))) {
+    // Every role can open /home, so this never redirects in a circle.
+    return <Navigate to="/home" replace />;
   }
 
   return children;

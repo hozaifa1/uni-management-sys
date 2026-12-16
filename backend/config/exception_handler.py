@@ -23,16 +23,13 @@ def custom_exception_handler(exc, context):
         logger.error(f"Unhandled exception: {exc}\n{error_traceback}", exc_info=True)
         
         response = Response(
-            {
-                'detail': 'An unexpected error occurred. Please try again.',
-                'error': str(exc),
-                'traceback': error_traceback
-            },
+            # The cause is in the log; it can contain private details.
+            {'detail': 'An unexpected error occurred. Please try again.'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
     
     # Add additional context to the response
-    if hasattr(exc, 'detail'):
+    if hasattr(exc, 'detail') and isinstance(response.data, dict):
         response.data['error'] = str(exc.detail) if hasattr(exc.detail, '__str__') else exc.detail
     
     return response

@@ -1,8 +1,9 @@
 from rest_framework import viewsets, filters, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
+
+from config.permissions import COORDINATOR, TEACHER, RolePermission
 
 from .models import Course, Teacher
 from .serializers import (
@@ -17,7 +18,10 @@ class CourseViewSet(viewsets.ModelViewSet):
     """
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve', 'active')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['is_active']
     search_fields = ['name', 'code', 'description']
@@ -37,7 +41,11 @@ class TeacherViewSet(viewsets.ModelViewSet):
     ViewSet for Teacher model CRUD operations
     """
     queryset = Teacher.objects.select_related('user').all()
-    permission_classes = [IsAuthenticated]
+    permission_classes = [RolePermission]
+    # Adding a teacher also creates a login that can edit records, so only
+    # admins may do it.
+    read_roles = (COORDINATOR,)
+    add_roles = ()
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['is_active', 'joining_date']
     search_fields = [

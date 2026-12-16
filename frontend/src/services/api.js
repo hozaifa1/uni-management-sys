@@ -66,6 +66,14 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Refused even with a fresh token: the account was deactivated or its
+    // password was changed.
+    if (error.response?.status === 401 && originalRequest._retry) {
+      clearSession();
+      window.location.href = '/login';
+      return Promise.reject(error);
+    }
+
     // If 401 error and not already retried
     if (
       error.response?.status === 401 &&
@@ -96,6 +104,12 @@ api.interceptors.response.use(
 );
 
 // Auth helper functions
+export const fetchCurrentUser = async () => {
+  const { data } = await api.get('/accounts/users/me/');
+  localStorage.setItem('user', JSON.stringify(data));
+  return data;
+};
+
 export const login = async (username, password) => {
   try {
     const response = await axios.post(
@@ -107,11 +121,7 @@ export const login = async (username, password) => {
     localStorage.setItem('access_token', access);
     localStorage.setItem('refresh_token', refresh);
     
-    // Get user profile
-    const userResponse = await api.get('/accounts/users/me/');
-    localStorage.setItem('user', JSON.stringify(userResponse.data));
-    
-    return userResponse.data;
+    return await fetchCurrentUser();
   } catch (error) {
     throw error.response?.data || { detail: 'Login failed' };
   }

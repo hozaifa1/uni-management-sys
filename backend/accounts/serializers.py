@@ -1,6 +1,10 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
-from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
+from rest_framework.validators import UniqueValidator
+
+from config.permissions import ADMIN, STUDENT, role_of
+
 from .models import User, Student
 
 
@@ -23,14 +27,73 @@ class UserSerializer(serializers.ModelSerializer):
         return obj.get_full_name()
 
 
+class AccountSerializer(UserSerializer):
+    """
+    A login as the admin's Users page sees and edits it.
+    """
+    has_student_profile = serializers.SerializerMethodField()
+
+    class Meta(UserSerializer.Meta):
+        fields = UserSerializer.Meta.fields + ['is_superuser', 'has_student_profile']
+        read_only_fields = ['id', 'date_joined', 'is_superuser']
+
+    def get_has_student_profile(self, obj):
+        return hasattr(obj, 'student_profile')
+
+    def validate(self, attrs):
+        user = self.instance
+        role = attrs.get('role', user.role)
+        is_active = attrs.get('is_active', user.is_active)
+
+        if role != user.role:
+            if user.role == STUDENT and hasattr(user, 'student_profile'):
+                raise serializers.ValidationError({
+                    'role': 'This login belongs to a student record. '
+                            'Create a separate login for staff work.',
+                })
+            if role == STUDENT and not hasattr(user, 'student_profile'):
+                raise serializers.ValidationError({
+                    'role': 'Students are added on the Students page, '
+                            'so that they get a student record.',
+                })
+
+        if role != user.role or is_active != user.is_active:
+            if user == self.context['request'].user:
+                raise serializers.ValidationError(
+                    'You cannot change your own role or deactivate yourself.')
+            loses_admin = role_of(user) == ADMIN and (role != ADMIN or not is_active)
+            if loses_admin and not User.active_admins().exclude(pk=user.pk).exists():
+                raise serializers.ValidationError(
+                    'This is the last active admin, so it must stay an active admin.')
+        return attrs
+
+    def update(self, instance, validated_data):
+        if validated_data.get('role', instance.role) != instance.role:
+            # These give full access whatever the role says.
+            instance.is_staff = instance.is_superuser = False
+        return super().update(instance, validated_data)
+
+
+class NewPasswordSerializer(serializers.Serializer):
+    """
+    A password typed twice by an admin for another user
+    """
+    password = serializers.CharField(write_only=True, style={'input_type': 'password'})
+    password_confirm = serializers.CharField(write_only=True, style={'input_type': 'password'})
+
+    def validate(self, attrs):
+        if attrs['password'] != attrs.pop('password_confirm'):
+            raise serializers.ValidationError({'password': "The two passwords don't match."})
+        return attrs
+
+
 class UserCreateSerializer(serializers.ModelSerializer):
     """
-    Serializer for creating new users with password
+    Serializer for creating staff logins with password
     """
     password = serializers.CharField(
         write_only=True,
         required=True,
-        validators=[validate_password],
         style={'input_type': 'password'}
     )
     password_confirm = serializers.CharField(
@@ -47,23 +110,24 @@ class UserCreateSerializer(serializers.ModelSerializer):
             'profile_picture'
         ]
         read_only_fields = ['id']
+        extra_kwargs = {'role': {'required': True}}
+    
+    def validate_role(self, value):
+        if value == STUDENT:
+            raise serializers.ValidationError(
+                'Students are added on the Students page, so that they get a student record.')
+        return value
     
     def validate(self, attrs):
-        """Validate that passwords match"""
-        if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({
-                "password": "Password fields didn't match."
-            })
+        if attrs['password'] != attrs.pop('password_confirm'):
+            raise serializers.ValidationError({'password': "The two passwords don't match."})
         return attrs
     
     def create(self, validated_data):
-        """Create user with hashed password"""
-        validated_data.pop('password_confirm')
-        password = validated_data.pop('password')
-        user = User.objects.create(**validated_data)
-        user.set_password(password)
-        user.save()
-        return user
+        return User.objects.create_user(**validated_data)
+    
+    def to_representation(self, instance):
+        return AccountSerializer(instance, context=self.context).data
 
 
 class StudentSerializer(serializers.ModelSerializer):
@@ -115,12 +179,16 @@ class StudentCreateSerializer(serializers.ModelSerializer):
     Serializer for creating students with user account
     """
     # User fields - username is now College ID
-    username = serializers.CharField(write_only=True)
+    username = serializers.CharField(
+        write_only=True,
+        max_length=150,
+        validators=[UniqueValidator(
+            queryset=User.objects.all(), message='This College ID is already in use.')],
+    )
     email = serializers.EmailField(write_only=True, required=False, allow_blank=True)
     password = serializers.CharField(
         write_only=True,
         required=True,
-        validators=[validate_password],
         style={'input_type': 'password'}
     )
     # full_name replaces first_name and last_name
@@ -180,6 +248,7 @@ class StudentCreateSerializer(serializers.ModelSerializer):
                 data[field] = None
         return super().to_internal_value(data)
     
+    @transaction.atomic
     def create(self, validated_data):
         """Create user and student profile together"""
         # Handle full_name - split into first_name and last_name if provided
@@ -332,7 +401,6 @@ class ChangePasswordSerializer(serializers.Serializer):
     new_password = serializers.CharField(
         required=True,
         write_only=True,
-        validators=[validate_password],
         style={'input_type': 'password'}
     )
     new_password_confirm = serializers.CharField(

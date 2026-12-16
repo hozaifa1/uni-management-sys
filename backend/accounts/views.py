@@ -1,59 +1,71 @@
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
+from django.db.models import Case, When
+
+from config.permissions import COORDINATOR, TEACHER, IsAdmin, OwnRecordsMixin, RolePermission
 
 from .models import User, Student
 from .serializers import (
-    UserSerializer, UserCreateSerializer, StudentSerializer,
+    AccountSerializer, NewPasswordSerializer, UserSerializer, UserCreateSerializer, StudentSerializer,
     StudentCreateSerializer, StudentUpdateSerializer, LoginSerializer, ChangePasswordSerializer
 )
 
 
-class IsAdminOrSelf(BasePermission):
-    """
-    Only admins can list / create / mutate other users.
-    Any authenticated user can read or update their own record.
-    """
-
-    def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-        # Admins can do anything.
-        if request.user.role == 'ADMIN' or request.user.is_superuser:
-            return True
-        # Non-admins: only the 'me' / 'change_password' self-actions, plus
-        # retrieving / updating their own user (object-level check below).
-        if view.action in ('me', 'change_password', 'retrieve',
-                           'update', 'partial_update'):
-            return True
-        return False
-
-    def has_object_permission(self, request, view, obj):
-        if request.user.role == 'ADMIN' or request.user.is_superuser:
-            return True
-        return obj.pk == request.user.pk
-
-
 class UserViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for User model CRUD operations
+    Logins and roles. Admins only, apart from 'me' and 'change_password'.
     """
-    queryset = User.objects.all()
-    permission_classes = [IsAdminOrSelf]
+    queryset = User.objects.select_related('student_profile').all()
+    permission_classes = [IsAdmin]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['role', 'is_active']
     search_fields = ['username', 'email', 'first_name', 'last_name', 'phone_number']
     ordering_fields = ['date_joined', 'username']
-    ordering = ['-date_joined']
+    # Staff first, or they would be lost behind hundreds of students.
+    ordering = [Case(When(role='STUDENT', then=1), default=0), 'role', 'username']
     
     def get_serializer_class(self):
         if self.action == 'create':
             return UserCreateSerializer
-        return UserSerializer
+        return AccountSerializer
+    
+    def get_object(self):
+        account = super().get_object()
+        if (
+            self.request.method != 'GET'
+            and account.is_superuser and not self.request.user.is_superuser
+        ):
+            raise PermissionDenied('Only the main administrator can change this account.')
+        return account
+    
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        # Lock the admins, so two of them cannot demote each other at once.
+        list(User.active_admins().order_by('pk').select_for_update())
+        return super().update(request, *args, **kwargs)
+    
+    def perform_destroy(self, instance):
+        if instance == self.request.user:
+            raise ValidationError({'detail': 'You cannot delete your own account.'})
+        if hasattr(instance, 'student_profile'):
+            raise ValidationError({'detail': 'Remove students on the Students page.'})
+        instance.delete()
+    
+    @action(detail=True, methods=['post'])
+    def reset_password(self, request, pk=None):
+        """Set a new password for a user, who is then signed out everywhere."""
+        account = self.get_object()
+        serializer = NewPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        account.set_password(serializer.validated_data['password'])
+        account.save(update_fields=['password', 'updated_at'])
+        return Response({'message': 'Password changed.'})
     
     @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
     def me(self, request):
@@ -81,13 +93,16 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-class StudentViewSet(viewsets.ModelViewSet):
+class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     """
     ViewSet for Student model CRUD operations
     """
     queryset = Student.objects.select_related('user').all()
-    from config.permissions import IsAdminOrCoordinatorCreateOnly
-    permission_classes = [IsAdminOrCoordinatorCreateOnly]
+    permission_classes = [RolePermission]
+    read_roles = (COORDINATOR, TEACHER)
+    add_roles = (COORDINATOR,)
+    student_actions = ('list', 'retrieve', 'profile')
+    owner_lookup = 'user'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'intake', 'semester', 'session', 'blood_group', 'admission_date', 'user']
     search_fields = [

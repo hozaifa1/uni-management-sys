@@ -11,6 +11,7 @@ import PaymentHistory from '../components/payments/PaymentHistory';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
+import { canEditRecords } from '../utils/roles';
 
 const ALL_SEMESTERS = ['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'];
 const COURSE_OPTIONS = ['BBA', 'MBA', 'CSE', 'THM'];
@@ -305,10 +306,8 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
 
 const PaymentsPage = () => {
   const { user } = useAuth();
-  const role = user?.role;
-  const isAdmin = role === 'ADMIN' || user?.is_superuser;
-  const canEdit = isAdmin;
-  const canDelete = isAdmin;
+  const canEdit = canEditRecords(user);
+  const canDelete = canEdit;
 
   const [payments, setPayments] = useState([]);
   const [students, setStudents] = useState([]);
