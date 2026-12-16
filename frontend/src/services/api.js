@@ -22,6 +22,44 @@ api.interceptors.request.use(
   }
 );
 
+const clearSession = () => {
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('refresh_token');
+  localStorage.removeItem('user');
+};
+
+// The backend rotates refresh tokens: each refresh returns a new one and
+// blacklists the old one. The new token must be stored, and parallel 401s must
+// share one refresh call, otherwise the next refresh logs the user out.
+let refreshInFlight = null;
+
+const requestNewAccessToken = async () => {
+  const refresh = localStorage.getItem('refresh_token');
+  if (!refresh) throw new Error('No refresh token');
+
+  try {
+    const { data } = await axios.post(
+      `${import.meta.env.VITE_API_URL}/token/refresh/`,
+      { refresh }
+    );
+    localStorage.setItem('access_token', data.access);
+    if (data.refresh) localStorage.setItem('refresh_token', data.refresh);
+    return data.access;
+  } catch (error) {
+    // Another browser tab may have used this refresh token first.
+    const latest = localStorage.getItem('refresh_token');
+    if (latest && latest !== refresh) return localStorage.getItem('access_token');
+    throw error;
+  }
+};
+
+export const refreshToken = () => {
+  refreshInFlight ??= requestNewAccessToken().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+};
+
 // Response interceptor to handle errors
 api.interceptors.response.use(
   (response) => response,
@@ -29,31 +67,28 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // If 401 error and not already retried
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      localStorage.getItem('refresh_token')
+    ) {
       originalRequest._retry = true;
 
+      let access;
       try {
-        const refreshToken = localStorage.getItem('refresh_token');
-        if (refreshToken) {
-          const response = await axios.post(
-            `${import.meta.env.VITE_API_URL}/token/refresh/`,
-            { refresh: refreshToken }
-          );
-          
-          const { access } = response.data;
-          localStorage.setItem('access_token', access);
-          
-          originalRequest.headers.Authorization = `Bearer ${access}`;
-          return api(originalRequest);
-        }
+        access = await refreshToken();
       } catch (refreshError) {
-        // If refresh fails, logout user
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
+        // Only end the session when the server rejects the token; a network
+        // problem should not log the user out.
+        if (refreshError.response?.status === 401) {
+          clearSession();
+          window.location.href = '/login';
+        }
         return Promise.reject(refreshError);
       }
+
+      originalRequest.headers.Authorization = `Bearer ${access}`;
+      return api(originalRequest);
     }
 
     return Promise.reject(error);
@@ -104,24 +139,8 @@ export const logout = async () => {
       console.warn('Server-side logout failed; clearing local session.', err);
     }
   }
-  localStorage.removeItem('access_token');
-  localStorage.removeItem('refresh_token');
-  localStorage.removeItem('user');
+  clearSession();
   window.location.href = '/login';
-};
-
-export const refreshToken = async () => {
-  const refresh = localStorage.getItem('refresh_token');
-  if (!refresh) throw new Error('No refresh token');
-  
-  const response = await axios.post(
-    `${import.meta.env.VITE_API_URL}/token/refresh/`,
-    { refresh }
-  );
-  
-  const { access } = response.data;
-  localStorage.setItem('access_token', access);
-  return access;
 };
 
 export const getCurrentUser = () => {

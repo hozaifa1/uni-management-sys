@@ -28,3 +28,15 @@ class IsAdminOrCoordinatorCreateOnly(BasePermission):
 
         # Everyone else: read-only.
         return request.method in SAFE_METHODS
+
+
+class IsStaffRole(BasePermission):
+    """Admins, coordinators and teachers. Student accounts are refused."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not (user and user.is_authenticated):
+            return False
+        return user.is_superuser or getattr(user, "role", None) in (
+            "ADMIN", "COORDINATOR", "TEACHER",
+        )

@@ -1,12 +1,16 @@
+from django.db.models import Count, Q, Sum
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django.db.models import Sum, Count, Q
 
 from accounts.models import Student
+from academics.models import Exam, Result
+from config.permissions import IsStaffRole
 from payments.models import Payment
-from academics.models import Result, Exam
+
+from .filters import clean_id, payment_filter
 
 
 class PaymentReportViewSet(viewsets.ViewSet):
@@ -15,27 +19,20 @@ class PaymentReportViewSet(viewsets.ViewSet):
 
     The system intentionally does NOT track expected fees, dues, or
     "supposed to pay" amounts. All figures here are actuals.
+
+    Every endpoint accepts the same filters: course, intake, semester,
+    student, fee_type, date_from and date_to. Course, intake and semester
+    are the student's current ones.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsStaffRole]
 
     @action(detail=False, methods=['get'])
     def semester_wise(self, request):
-        """
-        Semester-wise payment summary.
-
-        Groups payments by the student's current semester.
-        """
-        course = request.query_params.get('course')
-        intake = request.query_params.get('intake')
-
-        student_filter = Q()
-        if course:
-            student_filter &= Q(student__course=course)
-        if intake:
-            student_filter &= Q(student__intake=intake)
-
-        semester_payments = Payment.objects.filter(student_filter).values(
+        """Payment summary grouped by the student's current semester."""
+        semester_payments = Payment.objects.filter(
+            payment_filter(request.query_params),
+        ).values(
             'student__semester',
         ).annotate(
             total_amount=Sum('amount_paid'),
@@ -59,28 +56,16 @@ class PaymentReportViewSet(viewsets.ViewSet):
 
         return Response({
             'report_type': 'semester_wise',
-            'filters': {'course': course, 'intake': intake},
+            'filters': request.query_params.dict(),
             'data': result,
         })
 
     @action(detail=False, methods=['get'])
     def current_semester(self, request):
-        """
-        Payments for students currently in the given semester.
-        """
-        course = request.query_params.get('course')
-        intake = request.query_params.get('intake')
-        semester = request.query_params.get('semester', '1st')
-
-        student_filter = Q(student__semester=semester)
-        if course:
-            student_filter &= Q(student__course=course)
-        if intake:
-            student_filter &= Q(student__intake=intake)
-
-        payments = Payment.objects.filter(student_filter).select_related(
-            'student', 'student__user',
-        ).order_by('-payment_date')
+        """Totals and latest payments for the given filters."""
+        payments = Payment.objects.filter(
+            payment_filter(request.query_params),
+        ).select_related('student', 'student__user').order_by('-payment_date')
 
         stats = payments.aggregate(
             total_amount=Sum('amount_paid'),
@@ -105,7 +90,7 @@ class PaymentReportViewSet(viewsets.ViewSet):
 
         return Response({
             'report_type': 'current_semester',
-            'filters': {'course': course, 'intake': intake, 'semester': semester},
+            'filters': request.query_params.dict(),
             'stats': {
                 'total_amount': float(stats['total_amount'] or 0),
                 'total_discount': float(stats['total_discount'] or 0),
@@ -120,19 +105,10 @@ class PaymentReportViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=['get'])
     def fee_type_summary(self, request):
-        """
-        Payment summary grouped by fee type label.
-        """
-        course = request.query_params.get('course')
-        intake = request.query_params.get('intake')
-
-        payment_filter = Q()
-        if course:
-            payment_filter &= Q(student__course=course)
-        if intake:
-            payment_filter &= Q(student__intake=intake)
-
-        fee_type_payments = Payment.objects.filter(payment_filter).exclude(
+        """Payment summary grouped by fee type label."""
+        fee_type_payments = Payment.objects.filter(
+            payment_filter(request.query_params),
+        ).exclude(
             fee_type__isnull=True,
         ).exclude(fee_type='').values('fee_type').annotate(
             total_amount=Sum('amount_paid'),
@@ -149,25 +125,76 @@ class PaymentReportViewSet(viewsets.ViewSet):
 
         return Response({
             'report_type': 'fee_type_summary',
-            'filters': {'course': course, 'intake': intake},
+            'filters': request.query_params.dict(),
             'data': result,
         })
 
+    @action(detail=False, methods=['get'])
+    def student_ledger(self, request):
+        """Every payment one student made, oldest first."""
+        student_id = clean_id(request.query_params, 'student')
+        if not student_id:
+            raise ValidationError({'student': 'This parameter is required.'})
+        student = get_object_or_404(
+            Student.objects.select_related('user'), pk=student_id,
+        )
+
+        payments = list(Payment.objects.filter(
+            payment_filter(request.query_params),
+        ).order_by('payment_date', 'id'))
+
+        return Response({
+            'report_type': 'student_ledger',
+            'filters': request.query_params.dict(),
+            'student': {
+                'id': student.id,
+                'student_id': student.student_id,
+                'name': student.user.get_full_name(),
+                'course': student.course,
+                'intake': student.intake,
+                'semester': student.semester,
+            },
+            'totals': {
+                'payment_count': len(payments),
+                'amount_paid': float(sum(p.amount_paid for p in payments)),
+                'discount_amount': float(sum(p.discount_amount for p in payments)),
+                'late_fine': float(sum(p.late_fine for p in payments)),
+            },
+            'payments': [
+                {
+                    'id': p.id,
+                    'payment_date': p.payment_date,
+                    'fee_type': p.fee_type,
+                    'fee_type_display': p.get_fee_type_display() or 'Not set',
+                    'semester': p.semester,
+                    'payment_method_display': p.get_payment_method_display(),
+                    'transaction_id': p.transaction_id,
+                    'amount_paid': float(p.amount_paid),
+                    'discount_amount': float(p.discount_amount),
+                    'late_fine': float(p.late_fine),
+                    'remarks': p.remarks,
+                }
+                for p in payments
+            ],
+        })
 
 class ResultReportViewSet(viewsets.ViewSet):
     """
     ViewSet for result/academic reports.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsStaffRole]
 
     @action(detail=False, methods=['get'])
     def exam_summary(self, request):
         """Summary of recent exams with pass/fail rates."""
         course = request.query_params.get('course')
         semester = request.query_params.get('semester')
+        student = clean_id(request.query_params, 'student')
 
         exam_filter = Q()
+        if student:
+            exam_filter &= Q(results__student_id=student)
         if course:
             exam_filter &= Q(course=course)
         if semester:
@@ -175,12 +202,14 @@ class ResultReportViewSet(viewsets.ViewSet):
 
         exams = Exam.objects.filter(exam_filter).select_related(
             'subject',
-        ).prefetch_related('results').order_by('-exam_date')[:100]
+        ).prefetch_related('results').distinct().order_by('-exam_date')[:100]
 
         exam_stats = []
         for exam in exams:
             try:
                 results = exam.results.all()
+                if student:
+                    results = results.filter(student_id=student)
                 total_students = results.count()
 
                 if total_students > 0:
@@ -229,6 +258,7 @@ class ResultReportViewSet(viewsets.ViewSet):
         intake = request.query_params.get('intake')
         semester = request.query_params.get('semester')
         exam_id = request.query_params.get('exam_id')
+        student = clean_id(request.query_params, 'student')
 
         result_filter = Q()
         if course:
@@ -237,6 +267,8 @@ class ResultReportViewSet(viewsets.ViewSet):
             result_filter &= Q(student__intake=intake)
         if semester:
             result_filter &= Q(student__semester=semester)
+        if student:
+            result_filter &= Q(student_id=student)
         if exam_id:
             result_filter &= Q(exam_id=exam_id)
 
