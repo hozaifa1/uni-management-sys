@@ -39,6 +39,18 @@ def clean_date_range(params):
     return date_from, date_to
 
 
+def student_filter(params):
+    """Build the Result filter for which students to include."""
+    query = Q()
+    if params.get('intake'):
+        query &= Q(student__intake=params['intake'])
+    for name, field in (('major', 'student__major_id'), ('student', 'student_id')):
+        value = clean_id(params, name)
+        if value:
+            query &= Q(**{field: value})
+    return query
+
+
 def payment_filter(params):
     """Build the Payment filter shared by every payment report."""
     query = Q()

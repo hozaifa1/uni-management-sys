@@ -3,17 +3,16 @@ import {
   BarChart3, DollarSign, TrendingUp, FileText,
   Calendar, CalendarCheck, Filter, RefreshCw, RotateCcw
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import toast from 'react-hot-toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import api from '../services/api';
 import SearchableSelect from '../components/common/SearchableSelect';
 import AttendanceReport from '../components/reports/AttendanceReport';
 import StudentPaymentLedger from '../components/reports/StudentPaymentLedger';
-import { formatDate } from '../utils/reportExport';
-
-const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'];
+import ResultReport from '../components/reports/ResultReport';
+import TrendCard, { BarList } from '../components/reports/TrendCard';
+import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
+import { CHART_COLORS, compareBars, moneyTrends } from '../utils/trends';
 
 // Values match Payment.FEE_TYPE_CHOICES; 'exam_fees' covers both exam types.
 const PAYMENT_TYPES = [
@@ -36,6 +35,9 @@ const feeTypeLabel = (value) =>
 
 const COURSES = ['BBA', 'MBA', 'CSE', 'THM'];
 const SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+
+const studentName = (student) =>
+  `${student.user?.first_name || ''} ${student.user?.last_name || ''}`.trim();
 
 const toOptions = (values) => values.map((value) => ({ value, label: value }));
 
@@ -61,10 +63,10 @@ const ReportsPage = () => {
   const [semesterWiseData, setSemesterWiseData] = useState([]);
   const [currentSemesterData, setCurrentSemesterData] = useState({ stats: {}, payments: [] });
   const [feeTypeData, setFeeTypeData] = useState([]);
+  const [dailyData, setDailyData] = useState([]);
 
-  // Result Reports Data
-  const [examSummaryData, setExamSummaryData] = useState([]);
-  const [gradeDistribution, setGradeDistribution] = useState({});
+  // Date charts on every tab: one point per 'day', 'week' or 'month'
+  const [unit, setUnit] = useState('day');
 
   // Fetch students, subjects and majors for filters
   useEffect(() => {
@@ -158,6 +160,12 @@ const ReportsPage = () => {
     ...(selectedSubject && { subject: selectedSubject }),
   }), [cohortParams, dateParams, selectedSubject]);
 
+  const resultParams = useMemo(() => ({
+    ...cohortParams,
+    ...dateParams,
+    ...(selectedMajor && { major: selectedMajor }),
+  }), [cohortParams, dateParams, selectedMajor]);
+
   // Human-readable filters, shown on screen and printed on downloads
   const filterSummary = useMemo(() => {
     const parts = [];
@@ -167,6 +175,9 @@ const ReportsPage = () => {
     if (activeTab === 'payments' && selectedPaymentType) parts.push(feeTypeLabel(selectedPaymentType));
     if (activeTab === 'attendance' && selectedSubject) {
       parts.push(subjectOptions.find(o => o.value === selectedSubject)?.label);
+    }
+    if (activeTab === 'results' && selectedMajor) {
+      parts.push(majors.find(m => String(m.id) === selectedMajor)?.name);
     }
     if (dateParams.date_from && dateParams.date_to) {
       parts.push(`${formatDate(dateFrom)} to ${formatDate(dateTo)}`);
@@ -180,7 +191,7 @@ const ReportsPage = () => {
     const text = parts.filter(Boolean).join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1);
   }, [activeTab, selectedCourse, selectedIntake, selectedSemester, selectedPaymentType,
-    selectedSubject, subjectOptions, dateParams, dateFrom, dateTo]);
+    selectedSubject, subjectOptions, selectedMajor, majors, dateParams, dateFrom, dateTo]);
 
   const summaryTitle = selectedStudentInfo
     ? `Payment Summary (${selectedStudentInfo.student_id})`
@@ -226,10 +237,11 @@ const ReportsPage = () => {
     setLoading(true);
     try {
       const params = paymentParams;
-      const [semesterRes, currentRes, feeTypeRes] = await Promise.all([
+      const [semesterRes, currentRes, feeTypeRes, dailyRes] = await Promise.all([
         api.get('/reports/payments/semester_wise/', { params }),
         api.get('/reports/payments/current_semester/', { params }),
         api.get('/reports/payments/fee_type_summary/', { params }),
+        api.get('/reports/payments/daily/', { params }),
       ]);
       // Ignore answers to filters that have since changed
       if (request !== latestRequest.current) return;
@@ -237,6 +249,7 @@ const ReportsPage = () => {
       setSemesterWiseData(semesterRes.data.data || []);
       setCurrentSemesterData(currentRes.data || { stats: {}, payments: [] });
       setFeeTypeData(feeTypeRes.data.data || []);
+      setDailyData(dailyRes.data.data || []);
     } catch (error) {
       if (request !== latestRequest.current) return;
       console.error('Error fetching payment reports:', error);
@@ -246,176 +259,88 @@ const ReportsPage = () => {
     }
   }, [paymentParams]);
 
-  const fetchResultReports = useCallback(async () => {
-    const request = ++latestRequest.current;
-    setLoading(true);
-    try {
-      const params = { ...cohortParams };
-      if (selectedMajor) params.major = selectedMajor;
-
-      // Fetch exam summary and grade distribution
-      const [examRes, gradeRes] = await Promise.all([
-        api.get('/reports/results/exam_summary/', { params }),
-        api.get('/reports/results/grade_distribution/', { params }),
-      ]);
-      if (request !== latestRequest.current) return;
-
-      setExamSummaryData(examRes.data.data || []);
-      setGradeDistribution(gradeRes.data || {});
-    } catch (error) {
-      if (request !== latestRequest.current) return;
-      console.error('Error fetching result reports:', error);
-      toast.error('Failed to load result reports');
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
-    }
-  }, [cohortParams, selectedMajor]);
-
   useEffect(() => {
     if (activeTab === 'payments') {
       fetchPaymentReports();
-    } else if (activeTab === 'results') {
-      fetchResultReports();
     } else {
-      // The attendance report loads its own data
+      // The other reports load their own data
       latestRequest.current += 1;
       setLoading(false);
     }
-  }, [activeTab, refreshKey, fetchPaymentReports, fetchResultReports]);
+  }, [activeTab, refreshKey, fetchPaymentReports]);
 
-  // Single comprehensive PDF export that respects all filters
-  const exportComprehensiveReportPDF = () => {
-    const doc = new jsPDF();
-    let yPos = 22;
+  const paymentTrends = useMemo(
+    () => moneyTrends(
+      dailyData.map((day) => ({ date: day.date, amount: day.total_amount })),
+      unit,
+      { field: 'amount', amountTitle: 'Payments received by date (৳)', totalTitle: 'Total received so far (৳)' }
+    ),
+    [dailyData, unit]
+  );
 
-    const studentInfo = selectedStudentInfo;
+  const feeTypeChart = useMemo(
+    () => compareBars(feeTypeData, (item) => feeTypeLabel(item.fee_type), { amountOf: (item) => item.total_amount }),
+    [feeTypeData]
+  );
 
-    // Title
-    doc.setFontSize(18);
-    doc.text('Comprehensive Payment Report', 14, yPos);
-    yPos += 10;
-
-    // Filter info
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, yPos);
-    yPos += 6;
-
-    // Show applied filters
-    const filters = [];
-    if (selectedCourse) filters.push(`Course: ${selectedCourse}`);
-    if (selectedIntake) filters.push(`Intake: ${selectedIntake}`);
-    if (selectedSemester) filters.push(`Semester: ${selectedSemester}`);
-    if (selectedPaymentType) filters.push(`Payment Type: ${feeTypeLabel(selectedPaymentType)}`);
-    if (studentInfo) filters.push(`Student: ${studentInfo.user?.first_name} ${studentInfo.user?.last_name} (${studentInfo.student_id})`);
-
-    if (dateParams.date_from) filters.push(`From: ${formatDate(dateFrom)}`);
-    if (dateParams.date_to) filters.push(`To: ${formatDate(dateTo)}`);
-
-    if (filters.length > 0) {
-      const filterLines = doc.splitTextToSize(`Filters: ${filters.join(' | ')}`, 182);
-      doc.text(filterLines, 14, yPos);
-      yPos += 5 + filterLines.length * 5;
-    } else {
-      doc.text('Filters: All Data', 14, yPos);
-      yPos += 10;
-    }
-
-    // Section 1: Semester-wise Payment Summary
-    if (!studentInfo && semesterWiseData.length > 0) {
-      doc.setFontSize(14);
-      doc.setTextColor(59, 130, 246);
-      doc.text('Semester-wise Payment Summary', 14, yPos);
-      doc.setTextColor(0, 0, 0);
-      yPos += 6;
-
-      autoTable(doc, {
-        startY: yPos,
-        head: [['Semester', 'Total Amount', 'Discount', 'Net Amount', 'Payments', 'Students']],
-        body: semesterWiseData.map(s => [
-          s.semester || 'N/A',
-          `TK ${s.total_amount?.toLocaleString() || 0}`,
-          `TK ${s.total_discount?.toLocaleString() || 0}`,
-          `TK ${s.net_amount?.toLocaleString() || 0}`,
-          s.payment_count || 0,
-          s.student_count || 0,
-        ]),
-        headStyles: { fillColor: [59, 130, 246] },
-        styles: { fontSize: 9 },
-      });
-      yPos = doc.lastAutoTable.finalY + 15;
-    }
-
-    // Section 2: Current Semester Summary
-    if (currentSemesterData.stats && Object.keys(currentSemesterData.stats).length > 0) {
-      doc.setFontSize(14);
-      doc.setTextColor(16, 185, 129);
-      doc.text(summaryTitle, 14, yPos);
-      doc.setTextColor(0, 0, 0);
-      yPos += 6;
-
-      autoTable(doc, {
-        startY: yPos,
-        head: [['Metric', 'Value']],
-        body: [
-          ['Total Amount', `TK ${currentSemesterData.stats.total_amount?.toLocaleString() || 0}`],
-          ['Net Amount (After Discounts)', `TK ${currentSemesterData.stats.net_amount?.toLocaleString() || 0}`],
-          ['Number of Payments', currentSemesterData.stats.payment_count || 0],
-          ['Number of Students', currentSemesterData.stats.student_count || 0],
-        ],
-        headStyles: { fillColor: [16, 185, 129] },
-        styles: { fontSize: 9 },
-      });
-      yPos = doc.lastAutoTable.finalY + 15;
-    }
-
-    // Section 3: Fee Type Breakdown
-    if (feeTypeData.length > 0) {
-      // Check if we need a new page
-      if (yPos > 200) {
-        doc.addPage();
-        yPos = 22;
-      }
-
-      doc.setFontSize(14);
-      doc.setTextColor(16, 185, 129);
-      doc.text('Payments by Fee Type', 14, yPos);
-      doc.setTextColor(0, 0, 0);
-      yPos += 6;
-
-      const totalFeeTypeAmount = feeTypeData.reduce((sum, item) => sum + (item.total_amount || 0), 0);
-      doc.setFontSize(10);
-      doc.text(`Total: TK ${totalFeeTypeAmount.toLocaleString()}`, 14, yPos);
-      yPos += 8;
-
-      autoTable(doc, {
-        startY: yPos,
-        head: [['Fee Type', 'Total Amount', 'Payment Count', 'Percentage']],
-        body: feeTypeData.map(item => [
-          feeTypeLabel(item.fee_type),
-          `TK ${item.total_amount?.toLocaleString() || 0}`,
-          item.payment_count || 0,
-          `${((item.total_amount / totalFeeTypeAmount) * 100).toFixed(1)}%`,
-        ]),
-        headStyles: { fillColor: [16, 185, 129] },
-        styles: { fontSize: 9 },
-      });
-      yPos = doc.lastAutoTable.finalY + 15;
-    }
-
-    // Generate filename with filters
-    const filenameParts = ['payment_report'];
-    if (selectedCourse) filenameParts.push(selectedCourse);
-    if (studentInfo) filenameParts.push(studentInfo.student_id);
-    filenameParts.push(new Date().toISOString().split('T')[0]);
-
-    doc.save(`${filenameParts.join('_')}.pdf`);
-    toast.success('Comprehensive report exported successfully');
+  const exportPaymentReport = () => {
+    const { stats } = currentSemesterData;
+    const tk = (value) => `Tk ${formatAmount(value)}`;
+    let received = 0;
+    downloadPdf(reportFileName('payment_report', selectedCourse, selectedStudentInfo?.student_id), {
+      title: 'Payment Report',
+      details: [
+        ...(selectedStudentInfo ? [`Student: ${studentName(selectedStudentInfo)} (${selectedStudentInfo.student_id})`] : []),
+        `Filters: ${filterSummary}`,
+      ],
+      stats: [
+        ['Total amount', tk(stats.total_amount)],
+        ['Net after discounts', tk(stats.net_amount)],
+        ['Payments', formatAmount(stats.payment_count)],
+        ['Students', formatAmount(stats.student_count)],
+      ],
+      sections: [
+        // The PDF font has no taka sign.
+        ...paymentTrends.map((trend) => ({ ...trend, title: trend.title.replace('৳', 'Tk') })),
+        { title: 'Amount by payment type', chart: feeTypeChart },
+        ...(selectedStudent ? [] : [{
+          title: 'Amount by current semester',
+          chart: compareBars(semesterWiseData, (row) => row.semester, {
+            amountOf: (row) => row.total_amount, order: SEMESTERS,
+          }),
+        }]),
+        {
+          title: 'Payments received by date (Tk)',
+          head: ['Date', 'Payments', 'Amount', 'Discount', 'Total So Far'],
+          body: dailyData.map((day) => {
+            received += day.total_amount;
+            return [
+              formatDate(day.date),
+              day.payment_count,
+              formatAmount(day.total_amount),
+              formatAmount(day.total_discount),
+              formatAmount(received),
+            ];
+          }),
+          foot: [
+            'Total', stats.payment_count, formatAmount(stats.total_amount), formatAmount(stats.total_discount), '',
+          ],
+        },
+        ...(selectedStudent ? [] : [{
+          title: 'Semester summary (Tk)',
+          head: ['Semester', 'Total Amount', 'Discount', 'Net Amount', 'Payments', 'Students'],
+          body: semesterWiseData.map((row) => [
+            row.semester || 'Not set',
+            formatAmount(row.total_amount),
+            formatAmount(row.total_discount),
+            formatAmount(row.net_amount),
+            row.payment_count,
+            row.student_count,
+          ]),
+        }]),
+      ],
+    });
   };
-
-  const gradeChartData = Object.entries(gradeDistribution.distribution || {}).map(([grade, count]) => ({
-    name: grade,
-    value: count,
-  }));
 
   return (
     <div className="p-6">
@@ -472,9 +397,9 @@ const ReportsPage = () => {
             <Filter className="w-5 h-5 text-gray-500" />
             <h3 className="font-semibold text-gray-700">Filters</h3>
           </div>
-          {activeTab === 'payments' && (
+          {activeTab === 'payments' && !loading && dailyData.length > 0 && (
             <button
-              onClick={exportComprehensiveReportPDF}
+              onClick={exportPaymentReport}
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
             >
               <FileText className="w-4 h-4" />
@@ -514,9 +439,8 @@ const ReportsPage = () => {
           />
         </div>
         {/* Row 2: Payment type or subject, and date range */}
-        {activeTab !== 'results' && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-            {activeTab === 'payments' ? (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            {activeTab === 'payments' && (
               <SearchableSelect
                 label="Payment Type"
                 value={selectedPaymentType}
@@ -524,7 +448,8 @@ const ReportsPage = () => {
                 options={PAYMENT_TYPES}
                 placeholder="All Payment Types"
               />
-            ) : (
+            )}
+            {activeTab === 'attendance' && (
               <SearchableSelect
                 label="Subject"
                 value={selectedSubject}
@@ -560,8 +485,7 @@ const ReportsPage = () => {
                 The From date is after the To date, so dates are not being applied.
               </p>
             )}
-          </div>
-        )}
+        </div>
         {/* Row 2b: Major Filter (only for results tab when course+semester has majors) */}
         {activeTab === 'results' && hasMajorsForSelection && availableMajors.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
@@ -607,12 +531,44 @@ const ReportsPage = () => {
           filterSummary={filterSummary}
           refreshKey={refreshKey}
           onSelectStudent={setSelectedStudent}
+          unit={unit}
+          onUnitChange={setUnit}
         />
+      )}
+
+      {activeTab === 'results' && (
+        <ResultReport
+          params={resultParams}
+          filterSummary={filterSummary}
+          refreshKey={refreshKey}
+          student={selectedStudentInfo && {
+            name: studentName(selectedStudentInfo),
+            student_id: selectedStudentInfo.student_id,
+          }}
+          unit={unit}
+          onUnitChange={setUnit}
+        />
+      )}
+
+      {/* Kept mounted while other figures reload */}
+      {activeTab === 'payments' && (
+        <div className="mb-6">
+          <TrendCard
+            title="Payment Progress by Date"
+            subtitle={selectedStudentInfo
+              ? `${studentName(selectedStudentInfo)} (${selectedStudentInfo.student_id}) · ${filterSummary}`
+              : filterSummary}
+            charts={paymentTrends}
+            unit={unit}
+            onUnitChange={setUnit}
+            emptyText={loading ? 'Loading payments...' : 'No payments match these filters.'}
+          />
+        </div>
       )}
 
       {activeTab === 'payments' && selectedStudent && (
         <div className="mb-6">
-          <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} />
+          <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} unit={unit} />
         </div>
       )}
 
@@ -635,12 +591,13 @@ const ReportsPage = () => {
                   {semesterWiseData.length > 0 ? (
                     <ResponsiveContainer width="100%" height={300}>
                       <BarChart data={semesterWiseData}>
-                        <CartesianGrid strokeDasharray="3 3" />
+                        <CartesianGrid vertical={false} stroke="#e7e7e7" />
                         <XAxis dataKey="semester" />
-                        <YAxis />
+                        <YAxis width={80} tickFormatter={(value) => value.toLocaleString()} />
+                        <Legend />
                         <Tooltip formatter={(value) => `৳${value.toLocaleString()}`} />
-                        <Bar dataKey="total_amount" fill="#3B82F6" name="Total Amount" />
-                        <Bar dataKey="net_amount" fill="#10B981" name="Net Amount" />
+                        <Bar dataKey="total_amount" fill={CHART_COLORS.blue} maxBarSize={24} name="Total Amount" />
+                        <Bar dataKey="net_amount" fill={CHART_COLORS.orange} maxBarSize={24} name="Net Amount" />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -689,140 +646,18 @@ const ReportsPage = () => {
                   Payments by Fee Type
                 </h3>
                 {feeTypeData.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={feeTypeData.map(item => ({
-                            name: feeTypeLabel(item.fee_type),
-                            value: item.total_amount
-                          }))}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={100}
-                          label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                        >
-                          {feeTypeData.map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Legend />
-                        <Tooltip formatter={(value) => `৳${value.toLocaleString()}`} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="space-y-3">
-                      {feeTypeData.map((item, idx) => (
-                        <div key={item.fee_type} className="flex items-center justify-between p-3 rounded-lg" style={{ backgroundColor: `${COLORS[idx % COLORS.length]}15` }}>
-                          <div className="flex items-center gap-3">
-                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }}></div>
-                            <span className="font-medium">{feeTypeLabel(item.fee_type)}</span>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-bold" style={{ color: COLORS[idx % COLORS.length] }}>৳{item.total_amount?.toLocaleString()}</p>
-                            <p className="text-xs text-gray-500">{item.payment_count} payments</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  <BarList chart={feeTypeChart} />
                 ) : (
                   <p className="text-gray-500 text-center py-10">No fee type payment data available</p>
                 )}
               </div>
 
               {!selectedStudent && (
-                <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} />
+                <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} unit={unit} />
               )}
             </div>
           )}
 
-          {/* Result Reports */}
-          {activeTab === 'results' && (
-            <div className="space-y-6">
-              {/* Grade Distribution */}
-              <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Grade Distribution</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {gradeChartData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={gradeChartData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={100}
-                          label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                        >
-                          {gradeChartData.map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Legend />
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <p className="text-gray-500 text-center py-10">No grade data available</p>
-                  )}
-                  <div className="grid grid-cols-2 gap-3">
-                    {Object.entries(gradeDistribution.distribution || {}).map(([grade, count], idx) => (
-                      <div key={grade} className="p-3 rounded-lg" style={{ backgroundColor: `${COLORS[idx % COLORS.length]}20` }}>
-                        <p className="text-2xl font-bold" style={{ color: COLORS[idx % COLORS.length] }}>{count}</p>
-                        <p className="text-sm text-gray-600">Grade {grade}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Exam Summary */}
-              <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4">Exam Summary</h3>
-                {examSummaryData.length > 0 ? (
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Exam</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Students</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Avg Marks</th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pass Rate</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-200">
-                        {examSummaryData.map((exam) => (
-                          <tr key={exam.exam_id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 text-sm font-medium">{exam.exam_name}</td>
-                            <td className="px-4 py-3 text-sm capitalize">{exam.exam_type?.replace('_', ' ')}</td>
-                            <td className="px-4 py-3 text-sm">{new Date(exam.exam_date).toLocaleDateString()}</td>
-                            <td className="px-4 py-3 text-sm">{exam.total_students}</td>
-                            <td className="px-4 py-3 text-sm">{exam.average_marks?.toFixed(1)}</td>
-                            <td className="px-4 py-3">
-                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                exam.pass_rate >= 70 ? 'bg-green-100 text-green-800' :
-                                exam.pass_rate >= 50 ? 'bg-yellow-100 text-yellow-800' :
-                                'bg-red-100 text-red-800'
-                              }`}>
-                                {exam.pass_rate?.toFixed(1)}%
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="text-gray-500 text-center py-10">No exam data available</p>
-                )}
-              </div>
-            </div>
-          )}
         </>
       )}
     </div>

@@ -1,4 +1,6 @@
-from django.db.models import Count, Q, Sum
+from decimal import Decimal
+
+from django.db.models import Avg, Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -10,7 +12,15 @@ from academics.models import Exam, Result
 from config.permissions import IsStaffRole
 from payments.models import Payment
 
-from .filters import clean_id, payment_filter
+from .filters import clean_date_range, clean_id, payment_filter, student_filter
+
+# Every grade Result.calculate_grade can return, best first.
+GRADES = ('A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D', 'F')
+
+# Share of the total marks needed to pass: below 40% is grade F.
+PASS_SHARE = Decimal('0.4')
+
+MAX_EXAMS = 500
 
 
 class PaymentReportViewSet(viewsets.ViewSet):
@@ -130,6 +140,31 @@ class PaymentReportViewSet(viewsets.ViewSet):
         })
 
     @action(detail=False, methods=['get'])
+    def daily(self, request):
+        """Payments received on each date, oldest first."""
+        days = Payment.objects.filter(
+            payment_filter(request.query_params),
+        ).values('payment_date').annotate(
+            total_amount=Sum('amount_paid'),
+            total_discount=Sum('discount_amount'),
+            payment_count=Count('id'),
+        ).order_by('payment_date')
+
+        return Response({
+            'report_type': 'daily',
+            'filters': request.query_params.dict(),
+            'data': [
+                {
+                    'date': day['payment_date'],
+                    'total_amount': float(day['total_amount'] or 0),
+                    'total_discount': float(day['total_discount'] or 0),
+                    'payment_count': day['payment_count'],
+                }
+                for day in days
+            ],
+        })
+
+    @action(detail=False, methods=['get'])
     def student_ledger(self, request):
         """Every payment one student made, oldest first."""
         student_id = clean_id(request.query_params, 'student')
@@ -178,6 +213,7 @@ class PaymentReportViewSet(viewsets.ViewSet):
             ],
         })
 
+
 class ResultReportViewSet(viewsets.ViewSet):
     """
     ViewSet for result/academic reports.
@@ -187,108 +223,88 @@ class ResultReportViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=['get'])
     def exam_summary(self, request):
-        """Summary of recent exams with pass/fail rates."""
-        course = request.query_params.get('course')
-        semester = request.query_params.get('semester')
-        student = clean_id(request.query_params, 'student')
+        """Average marks and pass rate of each exam, latest first."""
+        params = request.query_params
+        exams = Exam.objects.select_related('subject')
+        for field in ('course', 'semester'):
+            if params.get(field):
+                exams = exams.filter(**{field: params[field]})
+        date_from, date_to = clean_date_range(params)
+        if date_from:
+            exams = exams.filter(exam_date__gte=date_from)
+        if date_to:
+            exams = exams.filter(exam_date__lte=date_to)
 
-        exam_filter = Q()
-        if student:
-            exam_filter &= Q(results__student_id=student)
-        if course:
-            exam_filter &= Q(course=course)
-        if semester:
-            exam_filter &= Q(semester=semester)
+        marks = Result.objects.filter(student_filter(params))
+        if any(params.get(name) for name in ('intake', 'major', 'student')):
+            # These pick out students, so skip exams none of them sat.
+            exams = exams.filter(pk__in=marks.values('exam'))
+        exams = list(exams.order_by('-exam_date', 'name')[:MAX_EXAMS])
 
-        exams = Exam.objects.filter(exam_filter).select_related(
-            'subject',
-        ).prefetch_related('results').distinct().order_by('-exam_date')[:100]
+        stats = {
+            row['exam']: row
+            for row in marks.filter(exam__in=exams).order_by().values('exam').annotate(
+                total=Count('id'),
+                average=Avg('marks_obtained'),
+                passed=Count('id', filter=Q(
+                    marks_obtained__gte=F('exam__total_marks') * PASS_SHARE)),
+            )
+        }
 
-        exam_stats = []
+        data = []
         for exam in exams:
-            try:
-                results = exam.results.all()
-                if student:
-                    results = results.filter(student_id=student)
-                total_students = results.count()
-
-                if total_students > 0:
-                    from django.db.models import Avg
-                    avg_marks = results.aggregate(avg=Avg('marks_obtained'))['avg'] or 0
-                    passing_marks = exam.total_marks * 0.33
-                    passed = results.filter(marks_obtained__gte=passing_marks).count()
-                    failed = total_students - passed
-                    pass_rate = (passed / total_students) * 100
-                else:
-                    avg_marks = 0
-                    passed = 0
-                    failed = 0
-                    pass_rate = 0
-
-                exam_stats.append({
-                    'exam_id': exam.id,
-                    'exam_name': exam.name,
-                    'exam_type': exam.exam_type,
-                    'course': exam.course,
-                    'semester': exam.semester,
-                    'subject_name': exam.subject.name if exam.subject else None,
-                    'exam_date': exam.exam_date,
-                    'total_marks': exam.total_marks,
-                    'total_students': total_students,
-                    'average_marks': float(avg_marks),
-                    'passed': passed,
-                    'failed': failed,
-                    'pass_rate': float(pass_rate),
-                })
-            except Exception as e:  # pragma: no cover — defensive
-                import logging
-                logging.error(f"Error processing exam {exam.id}: {e}")
-                continue
+            row = stats.get(exam.id, {'total': 0, 'average': 0, 'passed': 0})
+            total, average = row['total'], float(row['average'] or 0)
+            data.append({
+                'exam_id': exam.id,
+                'exam_name': exam.name,
+                'exam_type': exam.exam_type,
+                'exam_type_display': exam.get_exam_type_display(),
+                'course': exam.course,
+                'semester': exam.semester,
+                'subject_name': exam.subject.name if exam.subject else None,
+                'exam_date': exam.exam_date,
+                'total_marks': exam.total_marks,
+                'total_students': total,
+                'average_marks': average,
+                'average_percentage': (
+                    round(average / exam.total_marks * 100, 1) if exam.total_marks else 0
+                ),
+                'passed': row['passed'],
+                'failed': total - row['passed'],
+                'pass_rate': row['passed'] / total * 100 if total else 0,
+            })
 
         return Response({
             'report_type': 'exam_summary',
-            'filters': {'course': course, 'semester': semester},
-            'data': exam_stats,
+            'filters': params.dict(),
+            'data': data,
         })
 
     @action(detail=False, methods=['get'])
     def grade_distribution(self, request):
-        """Grade distribution across results, optionally filtered."""
-        course = request.query_params.get('course')
-        intake = request.query_params.get('intake')
-        semester = request.query_params.get('semester')
-        exam_id = request.query_params.get('exam_id')
-        student = clean_id(request.query_params, 'student')
-
-        result_filter = Q()
-        if course:
-            result_filter &= Q(student__course=course)
-        if intake:
-            result_filter &= Q(student__intake=intake)
-        if semester:
-            result_filter &= Q(student__semester=semester)
-        if student:
-            result_filter &= Q(student_id=student)
+        """How many results got each grade, for the given filters."""
+        params = request.query_params
+        query = student_filter(params)
+        for field in ('course', 'semester'):
+            if params.get(field):
+                query &= Q(**{f'student__{field}': params[field]})
+        exam_id = clean_id(params, 'exam_id')
         if exam_id:
-            result_filter &= Q(exam_id=exam_id)
+            query &= Q(exam_id=exam_id)
+        date_from, date_to = clean_date_range(params)
+        if date_from:
+            query &= Q(exam__exam_date__gte=date_from)
+        if date_to:
+            query &= Q(exam__exam_date__lte=date_to)
 
-        results = Result.objects.filter(result_filter).select_related('subject')
-
-        grade_counts = {
-            'A+': 0, 'A': 0, 'A-': 0, 'B': 0, 'C': 0, 'D': 0, 'F': 0,
-        }
-
-        for result in results:
-            grade = result.calculate_grade()
-            if grade in grade_counts:
-                grade_counts[grade] += 1
+        grade_counts = dict.fromkeys(GRADES, 0)
+        for result in Result.objects.filter(query).select_related('subject'):
+            grade_counts[result.calculate_grade()] += 1
 
         return Response({
             'report_type': 'grade_distribution',
-            'filters': {
-                'course': course, 'intake': intake,
-                'semester': semester, 'exam_id': exam_id,
-            },
-            'total_results': results.count(),
+            'filters': params.dict(),
+            'total_results': sum(grade_counts.values()),
             'distribution': grade_counts,
         })

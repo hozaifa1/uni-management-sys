@@ -2,9 +2,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Search, Edit, Trash2, Eye, Download, FileText, Phone, MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import api from '../services/api';
+import { downloadPdf, reportFileName } from '../utils/reportExport';
+import { compareBars } from '../utils/trends';
 import { useAuth } from '../context/AuthContext';
 import { canAddRecords, canEditRecords } from '../utils/roles';
 import AddStudentModal from '../components/students/AddStudentModal';
@@ -145,102 +145,73 @@ const StudentsPage = () => {
   };
 
 
-  // Export all student info to PDF
-  const exportStudentsPDF = () => {
-    if (filteredStudents.length === 0) {
-      toast.error('No students to export');
+  const selectedFilters = [
+    selectedCourse,
+    selectedIntake && `${selectedIntake} intake`,
+    selectedSemester && `${selectedSemester} semester`,
+    selectedSession && `${selectedSession} session`,
+    searchTerm && `search "${searchTerm}"`,
+  ].filter(Boolean).join(', ') || 'All students';
+
+  const studentName = (s) =>
+    s.user ? `${s.user.first_name || ''} ${s.user.last_name || ''}`.trim() : 'N/A';
+
+  /** PDF of the listed students: how they are spread, then the table. */
+  const exportStudentList = (fileName, title, list, emptyMessage, table) => {
+    if (list.length === 0) {
+      toast.error(emptyMessage);
       return;
     }
+    downloadPdf(reportFileName(fileName), {
+      title,
+      details: [`Filters: ${selectedFilters}`],
+      stats: [
+        ['Students', list.length.toLocaleString()],
+        ['Courses', new Set(list.map(s => s.course)).size],
+        ['Intakes', new Set(list.map(s => `${s.course} ${s.intake}`)).size],
+      ],
+      sections: [
+        { title: 'Students by course', chart: compareBars(list, s => s.course) },
+        { title: 'Students by semester', chart: compareBars(list, s => s.semester, { order: SEMESTER_OPTIONS }) },
+        { title: 'Students by intake', chart: compareBars(list, s => `${s.course} ${s.intake}`) },
+        { title: 'Student list', ...table },
+      ],
+    });
+  };
 
-    const doc = new jsPDF();
-    doc.setFontSize(18);
-    doc.text('Student Information', 14, 22);
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total Students: ${filteredStudents.length}`, 14, 36);
-
-    autoTable(doc, {
-      startY: 42,
-      head: [['Student ID', 'Name', 'Course (Semester)', 'Intake', 'Phone', 'Email']],
+  const exportStudentsPDF = () =>
+    exportStudentList('students_info', 'Student Information', filteredStudents, 'No students to export', {
+      head: ['Student ID', 'Name', 'Course (Semester)', 'Intake', 'Phone', 'Email'],
       body: filteredStudents.map(s => [
         s.student_id || 'N/A',
-        s.user ? `${s.user.first_name || ''} ${s.user.last_name || ''}`.trim() : 'N/A',
+        studentName(s),
         getCourseSemesterLabel(s),
         s.intake || 'N/A',
         s.user?.phone_number || 'N/A',
         s.user?.email || 'N/A',
       ]),
-      styles: { fontSize: 7 },
-      headStyles: { fillColor: [59, 130, 246] },
+      fontSize: 7,
     });
 
-    doc.save(`students_info_${new Date().toISOString().split('T')[0]}.pdf`);
-    toast.success('Student info exported to PDF');
-  };
-
-  // Export phone numbers only
   const exportPhonesPDF = () => {
-    const studentsWithPhone = filteredStudents.filter(s => s.user?.phone_number);
-    if (studentsWithPhone.length === 0) {
-      toast.error('No students with phone numbers');
-      return;
-    }
-
-    const doc = new jsPDF();
-    doc.setFontSize(18);
-    doc.text('Student Phone Directory', 14, 22);
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total: ${studentsWithPhone.length} students`, 14, 36);
-
-    autoTable(doc, {
-      startY: 42,
-      head: [['Student ID', 'Name', 'Course', 'Phone Number']],
-      body: studentsWithPhone.map(s => [
-        s.student_id || 'N/A',
-        s.user ? `${s.user.first_name || ''} ${s.user.last_name || ''}`.trim() : 'N/A',
-        getCourseSemesterLabel(s),
-        s.user?.phone_number || 'N/A',
+    const list = filteredStudents.filter(s => s.user?.phone_number);
+    exportStudentList('students_phones', 'Student Phone Directory', list, 'No students with phone numbers', {
+      head: ['Student ID', 'Name', 'Course', 'Phone Number'],
+      body: list.map(s => [
+        s.student_id || 'N/A', studentName(s), getCourseSemesterLabel(s), s.user.phone_number,
       ]),
-      styles: { fontSize: 9 },
-      headStyles: { fillColor: [16, 185, 129] },
     });
-
-    doc.save(`students_phones_${new Date().toISOString().split('T')[0]}.pdf`);
-    toast.success('Phone directory exported to PDF');
   };
 
-  // Export addresses only
   const exportAddressesPDF = () => {
-    const studentsWithAddress = filteredStudents.filter(s => s.present_address || s.user?.address);
-    if (studentsWithAddress.length === 0) {
-      toast.error('No students with addresses');
-      return;
-    }
-
-    const doc = new jsPDF();
-    doc.setFontSize(18);
-    doc.text('Student Address Directory', 14, 22);
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total: ${studentsWithAddress.length} students`, 14, 36);
-
-    autoTable(doc, {
-      startY: 42,
-      head: [['Student ID', 'Name', 'Course', 'Present Address']],
-      body: studentsWithAddress.map(s => [
-        s.student_id || 'N/A',
-        s.user ? `${s.user.first_name || ''} ${s.user.last_name || ''}`.trim() : 'N/A',
-        getCourseSemesterLabel(s),
-        s.present_address || s.user?.address || 'N/A',
+    const list = filteredStudents.filter(s => s.present_address || s.user?.address);
+    exportStudentList('students_addresses', 'Student Address Directory', list, 'No students with addresses', {
+      head: ['Student ID', 'Name', 'Course', 'Present Address'],
+      body: list.map(s => [
+        s.student_id || 'N/A', studentName(s), getCourseSemesterLabel(s), s.present_address || s.user.address,
       ]),
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [245, 158, 11] },
       columnStyles: { 3: { cellWidth: 80 } },
     });
-
-    doc.save(`students_addresses_${new Date().toISOString().split('T')[0]}.pdf`);
-    toast.success('Address directory exported to PDF');
   };
 
   if (loading && students.length === 0) {

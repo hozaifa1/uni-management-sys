@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Search, Download, FileText, Eye, Pencil, Trash2, RotateCcw, AlertCircle } from 'lucide-react';
 import api from '../services/api';
+import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
+import { compareBars, moneyTrends } from '../utils/trends';
 import toast from 'react-hot-toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import AddPaymentModal from '../components/payments/AddPaymentModal';
 import EditPaymentModal from '../components/payments/EditPaymentModal';
 import EditReceivablesModal from '../components/payments/EditReceivablesModal';
@@ -338,8 +338,8 @@ const PaymentsPage = () => {
         setLoading(true);
         // Fetch with reasonable page sizes for performance
         const [studentsRes, paymentsRes, examsRes, summariesRes] = await Promise.allSettled([
-          api.get('/accounts/students/', { params: { page_size: 500 } }),
-          api.get('/payments/payments/', { params: { page_size: 200 } }),
+          api.get('/accounts/students/', { params: { page_size: 10000 } }),
+          api.get('/payments/payments/', { params: { page_size: 10000 } }),
           api.get('/academics/exams/', { params: { page_size: 100 } }),
           api.get('/payments/semester-summaries/', { params: { page_size: 10000 } }),
         ]);
@@ -369,7 +369,7 @@ const PaymentsPage = () => {
   const fetchPayments = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await api.get('/payments/payments/', { params: { page_size: 200 } });
+      const response = await api.get('/payments/payments/', { params: { page_size: 10000 } });
       setPayments(response.data.results || response.data || []);
       setCurrentPage(1);
     } catch (error) {
@@ -708,19 +708,12 @@ const PaymentsPage = () => {
       return;
     }
 
-    const doc = new jsPDF();
-    
-    // Title
-    doc.setFontSize(18);
-    doc.text('Payment Records', 14, 22);
-    doc.setFontSize(10);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total Records: ${filteredPayments.length}`, 14, 36);
-
-    // Table - calculate received amount (amount - discount)
-    const pdfTotalAmount = filteredPayments.reduce((sum, p) => sum + parseFloat(p.amount_paid || 0), 0);
-    const pdfTotalDiscount = filteredPayments.reduce((sum, p) => sum + parseFloat(p.discount_amount || 0), 0);
-    const pdfTotalReceived = pdfTotalAmount - pdfTotalDiscount;
+    const totalDiscount = filteredPayments.reduce((sum, p) => sum + Number(p.discount_amount || 0), 0);
+    const { totalAmount, totalReceived } = filteredTotals;
+    const readable = (value) => {
+      const words = value?.replace('nu_', 'NU ').replace('mt_', 'midterm ').replace(/_/g, ' ');
+      return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'N/A';
+    };
 
     const semOrder = ['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'];
     const latestByStudent = summaries.reduce((acc, s) => {
@@ -739,34 +732,67 @@ const PaymentsPage = () => {
       };
     };
 
-    autoTable(doc, {
-      startY: 42,
-      head: [['Student Name', 'Student ID', 'Amount', 'Discount', 'Received', 'Date', 'Method', 'Fee Type', 'Regularity', 'Due', 'Cum. Due']],
-      body: filteredPayments.map(p => {
-        const received = parseFloat(p.amount_paid || 0) - parseFloat(p.discount_amount || 0);
-        const d = duesFor(p);
-        return [
-          p.student_name || 'N/A',
-          p.student_id || 'N/A',
-          `${p.amount_paid}`,
-          `${p.discount_amount || 0}`,
-          `${received}`,
-          p.payment_date,
-          p.payment_method?.replace('_', ' ') || 'N/A',
-          p.fee_type?.replace('_', ' ') || 'N/A',
-          p.payment_regularity || 'N/A',
-          `${d.closing}`,
-          `${d.cumulative}`,
-        ];
-      }),
-      foot: [['TOTAL', '', `${pdfTotalAmount}`, `${pdfTotalDiscount}`, `${pdfTotalReceived}`, '', '', '', '', '', '']],
-      styles: { fontSize: 7 },
-      headStyles: { fillColor: [59, 130, 246] },
-      footStyles: { fillColor: [243, 244, 246], textColor: [17, 24, 39], fontStyle: 'bold' },
+    downloadPdf(reportFileName('payments'), {
+      title: 'Payment Records',
+      details: [
+        `Filters: ${[
+          selectedCourse,
+          selectedIntake && `${selectedIntake} intake`,
+          selectedSemester && `${selectedSemester} semester`,
+          selectedFeeType && readable(selectedFeeType),
+          selectedMethod && readable(selectedMethod),
+          dateFrom && `from ${formatDate(dateFrom)}`,
+          dateTo && `up to ${formatDate(dateTo)}`,
+          searchTerm && `search "${searchTerm}"`,
+        ].filter(Boolean).join(', ') || 'All payments'}`,
+      ],
+      stats: [
+        ['Total amount', `Tk ${formatAmount(totalAmount)}`],
+        ['Discount', `Tk ${formatAmount(totalDiscount)}`],
+        ['Received', `Tk ${formatAmount(totalReceived)}`],
+        ['Payments', formatAmount(filteredPayments.length)],
+      ],
+      sections: [
+        ...moneyTrends(
+          filteredPayments.map((p) => ({ date: p.payment_date, amount: p.amount_paid })),
+          'day',
+          { field: 'amount', amountTitle: 'Payments received by date (Tk)', totalTitle: 'Total received so far (Tk)' }
+        ),
+        {
+          title: 'Amount by payment type',
+          chart: compareBars(filteredPayments, (p) => readable(p.fee_type), { amountOf: (p) => p.amount_paid }),
+        },
+        {
+          title: 'Amount by payment method',
+          chart: compareBars(filteredPayments, (p) => readable(p.payment_method), { amountOf: (p) => p.amount_paid }),
+        },
+        {
+          title: 'Payments (Tk)',
+          head: ['Student Name', 'Student ID', 'Amount', 'Discount', 'Received', 'Date', 'Method', 'Fee Type', 'Regularity', 'Due', 'Cum. Due'],
+          body: filteredPayments.map((p) => {
+            const due = duesFor(p);
+            return [
+              p.student_name || 'N/A',
+              p.student_id || 'N/A',
+              formatAmount(p.amount_paid),
+              formatAmount(p.discount_amount),
+              formatAmount(Number(p.amount_paid || 0) - Number(p.discount_amount || 0)),
+              formatDate(p.payment_date),
+              readable(p.payment_method),
+              readable(p.fee_type),
+              p.payment_regularity || 'N/A',
+              formatAmount(due.closing),
+              formatAmount(due.cumulative),
+            ];
+          }),
+          foot: [
+            'Total', '', formatAmount(totalAmount), formatAmount(totalDiscount), formatAmount(totalReceived),
+            '', '', '', '', '', '',
+          ],
+          fontSize: 6.5,
+        },
+      ],
     });
-
-    doc.save(`payments_export_${new Date().toISOString().split('T')[0]}.pdf`);
-    toast.success('Payments exported to PDF successfully');
   };
 
   if (loading && payments.length === 0) {

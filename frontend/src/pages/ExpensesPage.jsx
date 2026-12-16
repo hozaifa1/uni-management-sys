@@ -4,9 +4,9 @@ import {
   AlertCircle, Tag, CalendarClock, Wallet, TrendingDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import api from '../services/api';
+import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
+import { CHART_COLORS, compareBars, moneyTrends } from '../utils/trends';
 import { useAuth } from '../context/AuthContext';
 import { canAddRecords, canEditRecords } from '../utils/roles';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
@@ -271,27 +271,52 @@ const LedgerPanel = ({ expenses, categories, canEdit, canDelete, onEdit, onDelet
   };
 
   const exportPDF = () => {
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text('Expense Ledger', 14, 16);
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
-    doc.text(`Total: BDT ${total.toLocaleString()}`, 14, 28);
-    autoTable(doc, {
-      startY: 34,
-      head: [['Date', 'Category', 'Paid To', 'Period', 'Amount']],
-      body: filtered.map((e) => [
-        e.expense_date,
-        e.category_name || e.expense_type || '',
-        e.paid_to || '',
-        e.period_label || '',
-        `BDT ${Number(e.amount).toLocaleString()}`,
-      ]),
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [37, 99, 235] },
+    const categoryOf = (e) => e.category_name || e.expense_type || 'Not set';
+    const category = (categories || []).find((c) => String(c.id) === String(categoryFilter));
+    downloadPdf(reportFileName('expenses'), {
+      title: 'Expense Ledger',
+      details: [
+        `Filters: ${[
+          category?.name,
+          dateFrom && `from ${formatDate(dateFrom)}`,
+          dateTo && `up to ${formatDate(dateTo)}`,
+          search && `search "${search}"`,
+        ].filter(Boolean).join(', ') || 'All expenses'}`,
+      ],
+      stats: [
+        ['Total spent', `Tk ${formatAmount(total)}`],
+        ['Expenses', formatAmount(filtered.length)],
+        ['Categories', new Set(filtered.map(categoryOf)).size],
+      ],
+      sections: [
+        ...moneyTrends(
+          filtered.map((e) => ({ date: e.expense_date, amount: e.amount })),
+          'day',
+          {
+            field: 'amount',
+            amountTitle: 'Spent by date (Tk)',
+            totalTitle: 'Total spent so far (Tk)',
+            color: CHART_COLORS.orange,
+          }
+        ),
+        {
+          title: 'Spent by category',
+          chart: compareBars(filtered, categoryOf, { amountOf: (e) => e.amount, color: CHART_COLORS.orange }),
+        },
+        {
+          title: 'Expenses',
+          head: ['Date', 'Category', 'Paid To', 'Period', 'Amount (Tk)'],
+          body: filtered.map((e) => [
+            formatDate(e.expense_date),
+            categoryOf(e),
+            e.paid_to || '',
+            e.period_label || '',
+            formatAmount(e.amount),
+          ]),
+          foot: ['Total', '', '', '', formatAmount(total)],
+        },
+      ],
     });
-    doc.save(`expenses-${new Date().toISOString().split('T')[0]}.pdf`);
-    toast.success('PDF exported');
   };
 
   return (
@@ -341,7 +366,7 @@ const LedgerPanel = ({ expenses, categories, canEdit, canDelete, onEdit, onDelet
             <button onClick={exportCSV} className="flex items-center gap-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">
               <Download className="w-4 h-4" /> CSV
             </button>
-            <button onClick={exportPDF} className="flex items-center gap-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">
+            <button onClick={exportPDF} disabled={filtered.length === 0} className="flex items-center gap-1 px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50">
               <FileText className="w-4 h-4" /> PDF
             </button>
           </div>
@@ -435,9 +460,9 @@ const ExpensesPage = () => {
     setLoading(true);
     try {
       const [catsRes, schedRes, expRes, overviewRes] = await Promise.allSettled([
-        api.get('/payments/expense-categories/', { params: { page_size: 200 } }),
-        api.get('/payments/expense-schedules/', { params: { page_size: 200 } }),
-        api.get('/payments/expenses/', { params: { page_size: 500 } }),
+        api.get('/payments/expense-categories/', { params: { page_size: 10000 } }),
+        api.get('/payments/expense-schedules/', { params: { page_size: 10000 } }),
+        api.get('/payments/expenses/', { params: { page_size: 10000 } }),
         api.get('/payments/expenses/dues-overview/'),
       ]);
       if (catsRes.status === 'fulfilled') {

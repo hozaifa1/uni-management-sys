@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, Plus, Edit, Trash2, RotateCcw, Download, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import api from '../services/api';
+import { downloadPdf, reportFileName } from '../utils/reportExport';
+import { GRADES, gradeChart, resultTrends } from '../utils/trends';
 import { useAuth } from '../context/AuthContext';
 import { canCorrectMarks } from '../utils/roles';
 import ReportCardViewer from '../components/academics/ReportCardViewer';
@@ -79,7 +79,7 @@ const ResultsPage = () => {
   const fetchResults = useCallback(async () => {
     try {
       setLoading(true);
-      const params = {};
+      const params = { page_size: 10000 };
       if (selectedSubject) params.subject = selectedSubject;
       if (selectedStudent) params.student = selectedStudent;
       if (selectedCourse) params.course = selectedCourse;
@@ -481,31 +481,59 @@ const ResultsPage = () => {
       return;
     }
 
-    const doc = new jsPDF();
-    
-    doc.setFontSize(18);
-    doc.text('Examination Results', 14, 22);
-    doc.setFontSize(10);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total Records: ${filteredResults.length}`, 14, 36);
-
-    autoTable(doc, {
-      startY: 42,
-      head: [['Student', 'Student ID', 'Exam', 'Subject', 'Marks', 'Grade']],
-      body: filteredResults.map(r => [
-        r.student_name || 'N/A',
-        r.student_id || 'N/A',
-        r.exam_name || 'N/A',
-        r.subject_name || 'N/A',
-        `${r.marks_obtained}/${r.subject_total_marks || 100}`,
-        r.grade || 'N/A',
-      ]),
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [59, 130, 246] },
+    const percentageOf = (r) => (Number(r.marks_obtained) / Number(r.subject_total_marks || 100)) * 100;
+    const isPass = (r) => r.grade !== 'F';
+    const passed = filteredResults.filter(isPass).length;
+    const average = filteredResults.reduce((sum, r) => sum + percentageOf(r), 0) / filteredResults.length;
+    const grades = Object.fromEntries(GRADES.map((grade) => [grade, 0]));
+    filteredResults.forEach((r) => {
+      grades[r.grade] += 1;
     });
 
-    doc.save(`results_export_${new Date().toISOString().split('T')[0]}.pdf`);
-    toast.success('Results exported to PDF successfully');
+    downloadPdf(reportFileName('results'), {
+      title: 'Examination Results',
+      details: [
+        `Filters: ${[
+          selectedCourse,
+          selectedIntake && `${selectedIntake} intake`,
+          selectedSemester && `${selectedSemester} semester`,
+          EXAM_TYPE_OPTIONS.find((o) => o.value === selectedExamType)?.label,
+          subjects.find((s) => String(s.id) === String(selectedSubject))?.name,
+          searchTerm && `search "${searchTerm}"`,
+        ].filter(Boolean).join(', ') || 'All results'}`,
+      ],
+      stats: [
+        ['Results', filteredResults.length.toLocaleString()],
+        ['Students', new Set(filteredResults.map((r) => r.student)).size],
+        ['Average mark', `${average.toFixed(1)}%`],
+        ['Pass rate', `${((passed / filteredResults.length) * 100).toFixed(1)}%`],
+      ],
+      sections: [
+        { title: 'Results by grade', chart: gradeChart(grades) },
+        ...resultTrends(
+          filteredResults.map((r) => ({
+            date: r.exam_date,
+            marks: percentageOf(r),
+            count: 1,
+            passed: isPass(r) ? 1 : 0,
+            failed: isPass(r) ? 0 : 1,
+          })),
+          'day'
+        ),
+        {
+          title: 'Results',
+          head: ['Student', 'Student ID', 'Exam', 'Subject', 'Marks', 'Grade'],
+          body: filteredResults.map((r) => [
+            r.student_name || 'N/A',
+            r.student_id || 'N/A',
+            r.exam_name || 'N/A',
+            r.subject_name || 'N/A',
+            `${r.marks_obtained}/${r.subject_total_marks || 100}`,
+            r.grade || 'N/A',
+          ]),
+        },
+      ],
+    });
   };
 
   return (

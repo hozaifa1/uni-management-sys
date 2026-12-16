@@ -96,7 +96,7 @@ ACCESS = {
     'DailyAccountViewSet': {'AC': 'list retrieve cashflow'},
     'FeeStructureViewSet': {'AC': 'list retrieve'},
     'PaymentReportViewSet': {
-        'ACT': 'semester_wise current_semester fee_type_summary student_ledger',
+        'ACT': 'semester_wise current_semester fee_type_summary daily student_ledger',
     },
     'ResultReportViewSet': {'ACT': 'exam_summary grade_distribution'},
     'AttendanceReportViewSet': {'ACT': 'summary records'},

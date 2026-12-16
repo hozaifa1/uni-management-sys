@@ -3,7 +3,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
-from academics.models import Attendance, Subject
+from academics.models import Attendance, Exam, Result, Subject
 from accounts.models import Student
 from payments.models import Payment
 
@@ -106,6 +106,15 @@ class PaymentReportTests(ReportTestCase):
             [p['fee_type'] for p in data['payments']], ['mt_exam_fee', 'nu_exam_fee'],
         )
 
+    def test_daily_groups_payments_by_date(self):
+        data = self.get('payments/daily', date_from='2026-02-01')['data']
+        self.assertEqual(
+            [(d['date'], d['total_amount'], d['payment_count']) for d in data],
+            [('2026-02-10', 200, 1), ('2026-02-15', 5000, 1), ('2026-03-10', 300, 1)],
+        )
+        data = self.get('payments/daily', student=self.alice.id)['data']
+        self.assertEqual([d['total_amount'] for d in data], [1000, 200, 300])
+
     def test_bad_input_is_rejected(self):
         url = '/api/reports/payments/student_ledger/'
         for params, expected in (
@@ -155,12 +164,66 @@ class AttendanceReportTests(ReportTestCase):
         )
 
 
+class ResultReportTests(ReportTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.exams = [
+            Exam.objects.create(
+                name=name, exam_type='final', subject=subject, course='BBA',
+                semester='1st', exam_date=day, total_marks=50,
+            )
+            for name, subject, day in (
+                ('Maths final', cls.maths, date(2026, 4, 1)),
+                ('English final', cls.english, date(2026, 5, 1)),
+                ('Not held', None, date(2026, 6, 1)),
+            )
+        ]
+        # Subjects are marked out of 100 for grades; exams out of 50.
+        for student, exam, marks in (
+            (cls.alice, 0, 50), (cls.bob, 0, 10), (cls.alice, 1, 25),
+        ):
+            Result.objects.create(
+                student=student, exam=cls.exams[exam],
+                subject=cls.exams[exam].subject, marks_obtained=marks,
+            )
+
+    def test_exam_summary(self):
+        rows = {r['exam_name']: r for r in self.get('results/exam_summary')['data']}
+        self.assertEqual(set(rows), {'Maths final', 'English final', 'Not held'})
+        maths = rows['Maths final']
+        self.assertEqual(
+            (maths['total_students'], maths['average_marks'], maths['average_percentage'],
+             maths['passed'], maths['failed'], maths['pass_rate']),
+            (2, 30, 60, 1, 1, 50),
+        )
+        self.assertEqual(rows['Not held']['total_students'], 0)
+
+    def test_exam_summary_filters(self):
+        names = lambda **f: [r['exam_name'] for r in self.get('results/exam_summary', **f)['data']]
+        self.assertEqual(names(student=self.bob.id), ['Maths final'])
+        self.assertEqual(names(intake='19th'), [])
+        self.assertEqual(names(date_from='2026-04-15', date_to='2026-05-15'), ['English final'])
+
+    def test_every_grade_is_counted(self):
+        for index, marks in enumerate((85, 76, 71, 66, 61, 56, 51, 46, 41, 5)):
+            student = self.make_student(f'G-{index}', 'Graded', semester='2nd')
+            student.intake = '19th'
+            student.save()
+            Result.objects.create(
+                student=student, exam=self.exams[0], subject=self.maths,
+                marks_obtained=marks)
+        data = self.get('results/grade_distribution', intake='19th')
+        self.assertEqual(data['total_results'], 10)
+        self.assertEqual(set(data['distribution'].values()), {1})
+
+
 class ReportPermissionTests(ReportTestCase):
     def test_students_cannot_open_reports(self):
         self.client.force_authenticate(self.alice.user)
         for path in (
             'payments/semester_wise', 'payments/current_semester',
-            'payments/fee_type_summary', 'payments/student_ledger',
+            'payments/fee_type_summary', 'payments/student_ledger', 'payments/daily',
             'results/exam_summary', 'results/grade_distribution',
             'attendance/summary', 'attendance/records',
         ):

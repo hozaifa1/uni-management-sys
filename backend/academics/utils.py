@@ -8,12 +8,85 @@ from reportlab.lib.pagesizes import letter, A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.graphics.shapes import Drawing, Rect, String
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from django.conf import settings
 from datetime import datetime
+from pathlib import Path
 
 from accounts.models import Student
 from academics.models import Exam, Result
+
+
+CREST = str(Path(__file__).parent / 'assets' / 'igmis-crest.png')
+CREST_RATIO = 480 / 633
+INSTITUTE = 'Institute of Global Management & Information System (IGMIS)'
+
+
+def draw_letterhead(canvas, doc):
+    """Letterhead, watermark and footer, matching the PDFs made in the browser."""
+    width, height = doc.pagesize
+    brand = colors.HexColor('#0f4f8c')
+    canvas.saveState()
+
+    canvas.setFillAlpha(0.06)
+    mark = 370
+    canvas.drawImage(
+        CREST, (width - mark * CREST_RATIO) / 2, (height - mark) / 2,
+        width=mark * CREST_RATIO, height=mark, mask='auto',
+    )
+    canvas.setFillAlpha(1)
+
+    canvas.drawImage(CREST, 25, height - 76, width=57 * CREST_RATIO, height=57, mask='auto')
+    canvas.setFillColor(brand)
+    canvas.setFont('Helvetica-Bold', 13.5)
+    canvas.drawString(80, height - 43, INSTITUTE)
+    canvas.setFillColor(colors.HexColor('#666666'))
+    canvas.setFont('Helvetica', 8.5)
+    canvas.drawString(
+        80, height - 58,
+        'Affiliated with National University, Bangladesh  |  College Code: 4395',
+    )
+    canvas.setStrokeColor(brand)
+    canvas.setLineWidth(1.6)
+    canvas.line(25, height - 84, width - 25, height - 84)
+
+    canvas.setLineWidth(0.5)
+    canvas.line(25, 38, width - 25, 38)
+    canvas.drawString(25, 25, 'igmis.edu.bd  |  info@igmis.edu.bd  |  01843402556')
+    canvas.drawRightString(width - 25, 25, f'Page {canvas.getPageNumber()}')
+    canvas.restoreState()
+
+
+def marks_chart(results, width):
+    """One bar per result, showing its percentage."""
+    rows = [
+        (
+            f'{result.subject.code} {result.exam.get_exam_type_display()}',
+            float(result.get_percentage()),
+        )
+        for result in results
+    ]
+    label_width, bar_height, gap = 130, 9, 5
+    height = len(rows) * (bar_height + gap)
+    scale = (width - label_width - 40) / 100
+    drawing = Drawing(width, height)
+    for index, (label, percentage) in enumerate(rows):
+        y = height - (index + 1) * (bar_height + gap) + gap
+        drawing.add(String(
+            label_width - 6, y + 1.5, label, fontName='Helvetica', fontSize=8, textAnchor='end',
+            fillColor=colors.HexColor('#191919')))
+        drawing.add(Rect(
+            label_width, y, 100 * scale, bar_height, strokeColor=None,
+            fillColor=colors.HexColor('#eef5fd')))
+        drawing.add(Rect(
+            label_width, y, max(percentage * scale, 0.5), bar_height, strokeColor=None,
+            fillColor=colors.HexColor('#257de0')))
+        drawing.add(String(
+            label_width + 100 * scale + 5, y + 1.5, f'{percentage:.1f}%',
+            fontName='Helvetica', fontSize=8,
+            fillColor=colors.HexColor('#191919')))
+    return drawing
 
 
 def generate_report_card(student_id, exam_id=None, exam_type=None):
@@ -63,7 +136,7 @@ def generate_report_card(student_id, exam_id=None, exam_type=None):
     
     # Create PDF buffer - compact margins to fit on 1 page
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=25, leftMargin=25, topMargin=20, bottomMargin=20)
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=25, leftMargin=25, topMargin=92, bottomMargin=46)
     
     # Container for PDF elements
     elements = []
@@ -101,9 +174,7 @@ def generate_report_card(student_id, exam_id=None, exam_type=None):
     )
     
     # Title
-    elements.append(Paragraph("IGMIS University", title_style))
-    elements.append(Paragraph("Academic Transcript", subtitle_style))
-    elements.append(Spacer(1, 0.1*inch))
+    elements.append(Paragraph("Academic Transcript", title_style))
     
     # Student Information (removed email and phone per requirements)
     elements.append(Paragraph("Student Information", heading_style))
@@ -293,7 +364,11 @@ def generate_report_card(student_id, exam_id=None, exam_type=None):
     ]))
     
     elements.append(summary_table)
-    elements.append(Spacer(1, 0.2*inch))
+    elements.append(Spacer(1, 0.1*inch))
+
+    elements.append(Paragraph("Marks by Subject", heading_style))
+    elements.append(marks_chart(results, doc.width))
+    elements.append(Spacer(1, 0.15*inch))
     
     # Footer
     footer_style = ParagraphStyle(
@@ -307,7 +382,7 @@ def generate_report_card(student_id, exam_id=None, exam_type=None):
     elements.append(Paragraph(f"Generated: {datetime.now().strftime('%B %d, %Y %I:%M %p')} | Computer-generated document", footer_style))
     
     # Build PDF
-    doc.build(elements)
+    doc.build(elements, onFirstPage=draw_letterhead, onLaterPages=draw_letterhead)
     
     # Get PDF value
     buffer.seek(0)

@@ -17,6 +17,7 @@ import {
   UserCog
 } from 'lucide-react';
 import { useState } from 'react';
+import Logo from '../common/Logo';
 
 const Sidebar = () => {
   const { user, logout } = useAuth();
@@ -81,7 +82,7 @@ const Sidebar = () => {
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center justify-center h-16 px-4 bg-blue-950/50">
-            <GraduationCap className="w-8 h-8 mr-2" />
+            <Logo className="h-12 mr-3" />
             <span className="text-xl font-bold">IGMIS LMS</span>
           </div>
 

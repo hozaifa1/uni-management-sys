@@ -9,11 +9,12 @@ import {
   formatDate,
   reportFileName,
 } from '../../utils/reportExport';
+import { compareBars, moneyTrends } from '../../utils/trends';
 
 const HEAD = ['Date', 'Payment Type', 'Semester', 'Method', 'Transaction ID', 'Paid', 'Discount', 'Late Fine'];
 
 /** Date-by-date payments of one student, for the filters in `params`. */
-const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
+const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
   const [ledger, setLedger] = useState(null);
   const [status, setStatus] = useState('idle');
 
@@ -65,24 +66,43 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
 
   const exportPdf = () => {
     const { student, payments, totals } = ledger;
+    let paid = 0;
     downloadPdf(fileName(), {
       title: 'Student Payment Report',
       details: [
         `Student: ${student.name} (${student.student_id})`,
         `Course: ${student.course} | Intake: ${student.intake} | Semester: ${student.semester}`,
         `Filters: ${filterSummary}`,
-        `Total paid: TK ${formatAmount(totals.amount_paid)} in ${totals.payment_count} payments`,
+      ],
+      stats: [
+        ['Total paid', `Tk ${formatAmount(totals.amount_paid)}`],
+        ['Discount', `Tk ${formatAmount(totals.discount_amount)}`],
+        ['Late fine', `Tk ${formatAmount(totals.late_fine)}`],
+        ['Payments', totals.payment_count],
       ],
       sections: [
+        ...moneyTrends(
+          payments.map((payment) => ({ date: payment.payment_date, amount: payment.amount_paid })),
+          unit,
+          { field: 'amount', amountTitle: 'Paid by date (Tk)', totalTitle: 'Total paid so far (Tk)' }
+        ),
         {
-          title: 'Payments by date (TK)',
-          head: HEAD,
-          body: payments.map((payment) => toRow(payment, formatAmount)),
-          foot: totalsRow(formatAmount),
+          title: 'Paid by payment type',
+          chart: compareBars(payments, (payment) => payment.fee_type_display, {
+            amountOf: (payment) => payment.amount_paid,
+          }),
+        },
+        {
+          title: 'Payments by date (Tk)',
+          head: [...HEAD, 'Paid So Far'],
+          body: payments.map((payment) => {
+            paid += payment.amount_paid;
+            return [...toRow(payment, formatAmount), formatAmount(paid)];
+          }),
+          foot: [...totalsRow(formatAmount), ''],
         },
       ],
     });
-    toast.success('Student payment report downloaded');
   };
 
   const exportCsv = () => {

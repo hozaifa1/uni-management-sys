@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../components/common/Logo';
+import { INSTITUTE } from '../utils/branding';
 import { LogIn, User, Lock, AlertCircle } from 'lucide-react';
 
 const LoginPage = () => {
@@ -38,10 +40,9 @@ const LoginPage = () => {
       <div className="max-w-md w-full">
         {/* Logo/Title */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl mb-4 shadow-lg">
-            <LogIn className="w-8 h-8 text-white" />
-          </div>
+          <Logo className="h-28 mb-4 shadow-lg" />
           <h1 className="text-3xl font-bold text-gray-900 mb-2">IGMIS LMS</h1>
+          <p className="text-sm font-medium text-gray-700 mb-1">{INSTITUTE.name}</p>
           <p className="text-gray-600">Welcome back! Please login to your account.</p>
         </div>
 
@@ -120,7 +121,7 @@ const LoginPage = () => {
 
         {/* Footer */}
         <p className="text-center text-sm text-gray-600 mt-6">
-          &copy; 2024 IGMIS LMS. All rights reserved.
+          &copy; {new Date().getFullYear()} IGMIS LMS. All rights reserved.
         </p>
       </div>
     </div>

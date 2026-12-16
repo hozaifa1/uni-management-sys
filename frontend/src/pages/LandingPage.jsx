@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../components/common/Logo';
+import { INSTITUTE } from '../utils/branding';
 import { ROLE_LABELS, roleOf } from '../utils/roles';
 import {
   Home,
@@ -249,12 +251,10 @@ const LandingPage = () => {
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-3 bg-white/20 backdrop-blur-sm rounded-2xl">
-                    <GraduationCap className="w-10 h-10 text-white" />
-                  </div>
+                  <Logo className="h-20" />
                   <div>
                     <h1 className="text-3xl md:text-4xl font-bold text-white">IGMIS LMS</h1>
-                    <p className="text-blue-100">Learning Management System</p>
+                    <p className="text-blue-100">{INSTITUTE.name}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-white/90">
