@@ -6,16 +6,7 @@ import {
   ChevronDown, ChevronUp,
 } from 'lucide-react';
 import api from '../../services/api';
-
-const FEE_TYPE_LABELS = {
-  'semester_fee': 'Semester Fee',
-  'tuition_fee': 'Tuition Fee',
-  'admission_fee': 'Admission Fee',
-  'exam_fee': 'Exam Fee',
-  'lab_fee': 'Lab Fee',
-  'library_fee': 'Library Fee',
-  'fine': 'Fine',
-};
+import { feeTypeLabel } from '../../utils/feeTypes';
 
 const FEE_TYPE_COLORS = {
   'semester_fee': 'blue',
@@ -209,8 +200,7 @@ const MyPayments = () => {
                       </div>
                       <div className="text-left">
                         <h4 className={`font-semibold ${colorClasses.text}`}>
-                          {FEE_TYPE_LABELS[feeType] ||
-                            feeType.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
+                          {feeTypeLabel(feeType)}
                         </h4>
                         <p className="text-sm text-gray-600">
                           {data.count} payment{data.count !== 1 ? 's' : ''} •

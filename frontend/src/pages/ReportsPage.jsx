@@ -12,26 +12,13 @@ import StudentPaymentLedger from '../components/reports/StudentPaymentLedger';
 import ResultReport from '../components/reports/ResultReport';
 import TrendCard, { BarList } from '../components/reports/TrendCard';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
+import { FEE_TYPES, feeTypeLabel as labelOf } from '../utils/feeTypes';
 import { CHART_COLORS, compareBars, moneyTrends } from '../utils/trends';
 
-// Values match Payment.FEE_TYPE_CHOICES; 'exam_fees' covers both exam types.
-const PAYMENT_TYPES = [
-  { value: 'tuition', label: 'Tuition Fee' },
-  { value: 'exam_fees', label: 'All Exam Fees' },
-  { value: 'mt_exam_fee', label: 'Midterm Exam Fee' },
-  { value: 'nu_exam_fee', label: 'NU Exam Fee' },
-  { value: 'admission_fee', label: 'Admission Fee' },
-  { value: 'application_fee', label: 'Application Fee' },
-  { value: 'semester_fee', label: 'Semester Fee' },
-  { value: 'library_deposit', label: 'Library Deposit' },
-  { value: 'library_fine', label: 'Library Fine' },
-  { value: 'lab_fee', label: 'Lab Fee' },
-  { value: 'fine', label: 'Fine' },
-  { value: 'other', label: 'Other' },
-];
+// 'exam_fees' covers every exam fee type.
+const PAYMENT_TYPES = [{ value: 'exam_fees', label: 'All Exam Fees' }, ...FEE_TYPES];
 
-const feeTypeLabel = (value) =>
-  PAYMENT_TYPES.find((type) => type.value === value)?.label || value || 'Unknown';
+const feeTypeLabel = (value) => (value === 'exam_fees' ? 'All Exam Fees' : labelOf(value, 'Unknown'));
 
 const COURSES = ['BBA', 'MBA', 'CSE', 'THM'];
 const SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];

@@ -98,12 +98,20 @@ class PaymentReportTests(ReportTestCase):
             'discount_amount': 0.0, 'late_fine': 0.0,
         })
 
-    def test_exam_fees_covers_both_exam_types(self):
+    def test_exam_fees_covers_every_exam_type(self):
+        Payment.objects.create(
+            student=self.alice, payment_date=date(2026, 4, 10),
+            fee_type='nu_improvement_fee', amount_paid=1600,
+        )
         data = self.get(
             'payments/student_ledger', student=self.alice.id, fee_type='exam_fees',
         )
         self.assertEqual(
-            [p['fee_type'] for p in data['payments']], ['mt_exam_fee', 'nu_exam_fee'],
+            [p['fee_type'] for p in data['payments']],
+            ['mt_exam_fee', 'nu_exam_fee', 'nu_improvement_fee'],
+        )
+        self.assertEqual(
+            data['payments'][-1]['fee_type_display'], 'Improvement/Retake NU Exam Fee',
         )
 
     def test_daily_groups_payments_by_date(self):

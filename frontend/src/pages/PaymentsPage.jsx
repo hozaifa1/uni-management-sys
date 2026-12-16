@@ -3,6 +3,7 @@ import { Plus, Search, Download, FileText, Eye, Pencil, Trash2, RotateCcw, Alert
 import api from '../services/api';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
 import { compareBars, moneyTrends } from '../utils/trends';
+import { FEE_TYPES, feeTypeLabel } from '../utils/feeTypes';
 import toast from 'react-hot-toast';
 import AddPaymentModal from '../components/payments/AddPaymentModal';
 import EditPaymentModal from '../components/payments/EditPaymentModal';
@@ -23,20 +24,7 @@ const PAYMENT_METHOD_OPTIONS = [
   { value: 'online', label: 'Online Payment' },
 ];
 
-const FEE_TYPE_OPTIONS = [
-  { value: '', label: 'All Types' },
-  { value: 'tuition', label: 'Tuition Fee' },
-  { value: 'application_fee', label: 'Application Fee' },
-  { value: 'admission_fee', label: 'Admission Fee' },
-  { value: 'mt_exam_fee', label: 'Midterm Exam Fee' },
-  { value: 'nu_exam_fee', label: 'NU Exam Fee' },
-  { value: 'semester_fee', label: 'Semester Fee' },
-  { value: 'library_deposit', label: 'Library Deposit' },
-  { value: 'library_fine', label: 'Library Fine' },
-  { value: 'lab_fee', label: 'Lab Fee' },
-  { value: 'fine', label: 'Fine' },
-  { value: 'other', label: 'Other' },
-];
+const FEE_TYPE_OPTIONS = [{ value: '', label: 'All Types' }, ...FEE_TYPES];
 
 const RECEIVABLE_COLUMNS = [
   { key: 'semester_fee', label: 'Semester Fee' },
@@ -674,7 +662,7 @@ const PaymentsPage = () => {
         p.amount_paid,
         p.payment_date,
         p.payment_method,
-        p.fee_type || 'N/A',
+        feeTypeLabel(p.fee_type),
         p.payment_regularity || 'N/A',
         d.closing,
         d.cumulative,
@@ -739,7 +727,7 @@ const PaymentsPage = () => {
           selectedCourse,
           selectedIntake && `${selectedIntake} intake`,
           selectedSemester && `${selectedSemester} semester`,
-          selectedFeeType && readable(selectedFeeType),
+          selectedFeeType && feeTypeLabel(selectedFeeType),
           selectedMethod && readable(selectedMethod),
           dateFrom && `from ${formatDate(dateFrom)}`,
           dateTo && `up to ${formatDate(dateTo)}`,
@@ -760,7 +748,7 @@ const PaymentsPage = () => {
         ),
         {
           title: 'Amount by payment type',
-          chart: compareBars(filteredPayments, (p) => readable(p.fee_type), { amountOf: (p) => p.amount_paid }),
+          chart: compareBars(filteredPayments, (p) => feeTypeLabel(p.fee_type), { amountOf: (p) => p.amount_paid }),
         },
         {
           title: 'Amount by payment method',
@@ -779,7 +767,7 @@ const PaymentsPage = () => {
               formatAmount(Number(p.amount_paid || 0) - Number(p.discount_amount || 0)),
               formatDate(p.payment_date),
               readable(p.payment_method),
-              readable(p.fee_type),
+              feeTypeLabel(p.fee_type),
               p.payment_regularity || 'N/A',
               formatAmount(due.closing),
               formatAmount(due.cumulative),
@@ -1160,7 +1148,7 @@ const PaymentsPage = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full capitalize">
-                        {payment.fee_type?.replace('_', ' ') || 'N/A'}
+                        {feeTypeLabel(payment.fee_type)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

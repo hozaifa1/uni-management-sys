@@ -5,8 +5,8 @@ from datetime import datetime
 from django.db.models import Q
 from rest_framework.exceptions import ValidationError
 
-# "All exam fees" covers both exam fee types.
-FEE_TYPE_GROUPS = {'exam_fees': ['mt_exam_fee', 'nu_exam_fee']}
+# "All exam fees" covers every exam fee type.
+FEE_TYPE_GROUPS = {'exam_fees': ['mt_exam_fee', 'nu_exam_fee', 'nu_improvement_fee']}
 
 
 def clean_id(params, name):

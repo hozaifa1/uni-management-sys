@@ -5,6 +5,7 @@ import {
   TrendingUp, Award, FileText, Clock, AlertCircle
 } from 'lucide-react';
 import api from '../../services/api';
+import { feeTypeLabel } from '../../utils/feeTypes';
 
 const StudentDashboard = () => {
   const { user } = useAuth();
@@ -364,9 +365,7 @@ const StudentDashboard = () => {
                       {new Date(payment.payment_date).toLocaleDateString()}
                     </td>
                     <td className="py-3 px-4 text-sm text-gray-800">
-                      {payment.fee_type
-                        ? payment.fee_type.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())
-                        : 'N/A'}
+                      {feeTypeLabel(payment.fee_type)}
                     </td>
                     <td className="py-3 px-4 text-sm font-medium text-gray-800">
                       ৳{payment.amount_paid}

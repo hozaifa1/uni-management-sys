@@ -28,6 +28,7 @@ class Payment(models.Model):
         ('admission_fee', 'Admission Fee'),
         ('mt_exam_fee', 'Midterm Exam Fee'),
         ('nu_exam_fee', 'NU Exam Fee'),
+        ('nu_improvement_fee', 'Improvement/Retake NU Exam Fee'),
         ('semester_fee', 'Semester Fee'),
         ('library_deposit', 'Library Deposit'),
         ('library_fine', 'Library Fine'),

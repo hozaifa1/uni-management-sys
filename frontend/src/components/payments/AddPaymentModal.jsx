@@ -2,25 +2,12 @@ import { useState } from 'react';
 import { X, Search, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import { FEE_TYPES } from '../../utils/feeTypes';
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: 'cash', label: 'Cash' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
   { value: 'online', label: 'Online Payment' },
-];
-
-const FEE_TYPE_OPTIONS = [
-  { value: 'tuition', label: 'Tuition Fee' },
-  { value: 'application_fee', label: 'Application Fee' },
-  { value: 'admission_fee', label: 'Admission Fee' },
-  { value: 'mt_exam_fee', label: 'Midterm Exam Fee' },
-  { value: 'nu_exam_fee', label: 'NU Exam Fee' },
-  { value: 'semester_fee', label: 'Semester Fee' },
-  { value: 'library_deposit', label: 'Library Deposit' },
-  { value: 'library_fine', label: 'Library Fine' },
-  { value: 'lab_fee', label: 'Lab Fee' },
-  { value: 'fine', label: 'Fine' },
-  { value: 'other', label: 'Other' },
 ];
 
 const REGULARITY_OPTIONS = [
@@ -253,7 +240,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="">Select Fee Type</option>
-                {FEE_TYPE_OPTIONS.map((type) => (
+                {FEE_TYPES.map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>

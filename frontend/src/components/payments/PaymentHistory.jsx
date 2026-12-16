@@ -1,4 +1,5 @@
 import { X, DollarSign, Calendar, CreditCard, User, FileText, CheckCircle } from 'lucide-react';
+import { feeTypeLabel } from '../../utils/feeTypes';
 
 const PaymentHistory = ({ payment, onClose }) => {
   if (!payment) return null;
@@ -99,7 +100,7 @@ const PaymentHistory = ({ payment, onClose }) => {
                 <p className="text-xs text-gray-500 uppercase tracking-wide">Fee Type</p>
               </div>
               <p className="font-semibold text-gray-900 capitalize">
-                {payment.fee_type?.replace('_', ' ') || 'General Payment'}
+                {feeTypeLabel(payment.fee_type, 'General Payment')}
               </p>
             </div>
           </div>
