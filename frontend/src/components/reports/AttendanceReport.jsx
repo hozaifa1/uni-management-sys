@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Download, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { downloadCsv, downloadPdf, formatDate, reportFileName } from '../../utils/reportExport';
-import { attendanceTrends, CHART_COLORS } from '../../utils/trends';
+import { attendanceTrends } from '../../utils/trends';
 import TrendCard from './TrendCard';
 
 const rate = (row) => `${row.attendance_rate}%`;
@@ -98,24 +98,6 @@ const ROSTER_COLUMNS = [
 
 const heads = (columns) => columns.map(([heading]) => heading);
 const cells = (columns, rows) => rows.map((row) => columns.map(([, value]) => value(row)));
-
-/** Attendance rates as bars, with the groups that need attention first. */
-const rateBars = (rows, labelOf, title) => ({
-  title,
-  chart: {
-    type: 'bars',
-    color: CHART_COLORS.blue,
-    max: 100,
-    rows: [...rows]
-      .sort((a, b) => a.attendance_rate - b.attendance_rate)
-      .slice(0, 12)
-      .map((row) => ({
-        label: labelOf(row),
-        value: row.attendance_rate,
-        text: `${row.attendance_rate}% of ${row.present + row.absent}`,
-      })),
-  },
-});
 
 const classKey = (row) =>
   [row.date, row.course, row.intake, row.semester, row.subject_id].join('|');
@@ -246,11 +228,6 @@ const AttendanceReport = ({ params, filterSummary, refreshKey, onSelectStudent, 
         ['Attendance', `${totals.attendance_rate}%`],
       ],
       sections: [
-        ...trends,
-        rateBars(report.subjects, (row) => row.subject_code, 'Attendance rate by subject (lowest first)'),
-        ...(studentSelected
-          ? []
-          : [rateBars(report.intakes, (row) => `${row.course} ${row.intake}`, 'Attendance rate by intake (lowest first)')]),
         ...(studentSelected
           ? STUDENT_VIEWS
           : ['courses', 'intakes', 'semesters', 'subjects', 'classes', 'students']
@@ -305,18 +282,6 @@ const AttendanceReport = ({ params, filterSummary, refreshKey, onSelectStudent, 
         ['Attendance', rate(row)],
       ],
       sections: [
-        {
-          title: 'Present and absent',
-          chart: {
-            type: 'bars',
-            color: CHART_COLORS.blue,
-            rows: [['Present', row.present], ['Absent', row.absent]].map(([label, value]) => ({
-              label,
-              value,
-              text: `${value} students`,
-            })),
-          },
-        },
         { title: 'Students', head: heads(ROSTER_COLUMNS), body: cells(ROSTER_COLUMNS, roster.records) },
       ],
     });

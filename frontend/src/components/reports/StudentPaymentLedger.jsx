@@ -9,12 +9,11 @@ import {
   formatDate,
   reportFileName,
 } from '../../utils/reportExport';
-import { compareBars, moneyTrends } from '../../utils/trends';
 
 const HEAD = ['Date', 'Fee Type', 'Semester', 'Method', 'Transaction ID', 'Paid', 'Discount', 'Late Fine'];
 
 /** Date-by-date payments of one student, for the filters in `params`. */
-const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
+const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
   const [ledger, setLedger] = useState(null);
   const [status, setStatus] = useState('idle');
 
@@ -81,17 +80,6 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
         ['Fee Records', totals.payment_count],
       ],
       sections: [
-        ...moneyTrends(
-          payments.map((payment) => ({ date: payment.payment_date, amount: payment.amount_paid })),
-          unit,
-          { field: 'amount', amountTitle: 'Paid by date (Tk)', totalTitle: 'Total paid so far (Tk)' }
-        ),
-        {
-          title: 'Paid by fee type',
-          chart: compareBars(payments, (payment) => payment.fee_type_display, {
-            amountOf: (payment) => payment.amount_paid,
-          }),
-        },
         {
           title: 'Fees by date (Tk)',
           head: [...HEAD, 'Paid So Far'],

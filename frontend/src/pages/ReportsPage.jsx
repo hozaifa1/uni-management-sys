@@ -287,15 +287,6 @@ const ReportsPage = () => {
         ['Students', formatAmount(stats.student_count)],
       ],
       sections: [
-        // The PDF font has no taka sign.
-        ...paymentTrends.map((trend) => ({ ...trend, title: trend.title.replace('৳', 'Tk') })),
-        { title: 'Amount by fee type', chart: feeTypeChart },
-        ...(selectedStudent ? [] : [{
-          title: 'Amount by current semester',
-          chart: compareBars(semesterWiseData, (row) => row.semester, {
-            amountOf: (row) => row.total_amount, order: SEMESTERS,
-          }),
-        }]),
         {
           title: 'Fees received by date (Tk)',
           head: ['Date', 'Fee Records', 'Amount', 'Discount', 'Total So Far'],
@@ -555,7 +546,7 @@ const ReportsPage = () => {
 
       {activeTab === 'payments' && selectedStudent && (
         <div className="mb-6">
-          <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} unit={unit} />
+          <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} />
         </div>
       )}
 
@@ -640,7 +631,7 @@ const ReportsPage = () => {
               </div>
 
               {!selectedStudent && (
-                <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} unit={unit} />
+                <StudentPaymentLedger params={paymentParams} filterSummary={filterSummary} refreshKey={refreshKey} />
               )}
             </div>
           )}

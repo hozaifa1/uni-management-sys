@@ -90,8 +90,6 @@ const ResultReport = ({ params, filterSummary, refreshKey, student, unit, onUnit
       ],
       stats,
       sections: [
-        ...trends,
-        { title: 'Results by grade', chart: grades },
         {
           title: 'Exams by date',
           head: EXAM_HEAD,
