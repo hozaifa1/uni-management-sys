@@ -20,6 +20,12 @@ const FREQUENCY_LABELS = {
   yearly: 'Yearly', one_time: 'One-time',
 };
 
+// Keep the catch-all "Others" category at the bottom of every list.
+const othersLast = (categories) => {
+  const isOthers = (c) => c.name.trim().toLowerCase() === 'others';
+  return [...categories.filter((c) => !isOthers(c)), ...categories.filter(isOthers)];
+};
+
 const KIND_BADGE = {
   salary: 'bg-blue-100 text-blue-700',
   rent: 'bg-amber-100 text-amber-700',
@@ -468,7 +474,7 @@ const ExpensesPage = () => {
         api.get('/payments/expenses/dues-overview/'),
       ]);
       if (catsRes.status === 'fulfilled') {
-        setCategories(catsRes.value.data.results || catsRes.value.data || []);
+        setCategories(othersLast(catsRes.value.data.results || catsRes.value.data || []));
       }
       if (schedRes.status === 'fulfilled') {
         setSchedules(schedRes.value.data.results || schedRes.value.data || []);
