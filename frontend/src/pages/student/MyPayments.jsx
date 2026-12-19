@@ -124,9 +124,9 @@ const MyPayments = () => {
     <div className="p-6">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">My Payments</h1>
+        <h1 className="text-3xl font-bold text-gray-800">My Fees</h1>
         <p className="text-gray-600 mt-2">
-          Your recorded payment history
+          Your recorded fee history
           {studentData?.student_id && (
             <span className="block text-sm text-gray-500 mt-1">
               Student ID: {studentData.student_id}
@@ -154,7 +154,7 @@ const MyPayments = () => {
         <div className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 mb-1">Payments Made</p>
+              <p className="text-sm text-gray-600 mb-1">Fees Paid</p>
               <p className="text-2xl font-bold text-gray-800">{stats.paymentsCount}</p>
             </div>
             <div className="p-3 bg-purple-100 rounded-full">
@@ -169,16 +169,16 @@ const MyPayments = () => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-800 flex items-center">
             <DollarSign className="w-5 h-5 mr-2 text-green-600" />
-            Payment History by Type
+            Fee History by Type
           </h3>
         </div>
 
         {payments.length === 0 ? (
           <div className="text-center py-12">
             <DollarSign className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-800 mb-2">No Payments Yet</h3>
+            <h3 className="text-xl font-semibold text-gray-800 mb-2">No Fees Yet</h3>
             <p className="text-gray-600">
-              Your payment history will appear here once payments are recorded.
+              Your fee history will appear here once fees are recorded.
             </p>
           </div>
         ) : (
@@ -203,7 +203,7 @@ const MyPayments = () => {
                           {feeTypeLabel(feeType)}
                         </h4>
                         <p className="text-sm text-gray-600">
-                          {data.count} payment{data.count !== 1 ? 's' : ''} •
+                          {data.count} fee record{data.count !== 1 ? 's' : ''} •
                           Total: ৳{data.totalAmount.toLocaleString()}
                         </p>
                       </div>
@@ -292,9 +292,9 @@ const MyPayments = () => {
         <div className="flex items-start">
           <AlertCircle className="w-5 h-5 text-blue-600 mr-3 mt-0.5" />
           <div>
-            <p className="text-sm text-blue-800 font-medium mb-1">Payment Information</p>
+            <p className="text-sm text-blue-800 font-medium mb-1">Fee Information</p>
             <p className="text-sm text-blue-700">
-              For any payment-related queries, please contact the accounts department.
+              For any fee-related queries, please contact the accounts department.
               Keep your transaction receipts for future reference.
             </p>
           </div>

@@ -36,7 +36,7 @@ const PaymentHistory = ({ payment, onClose }) => {
               <CheckCircle className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white">Payment Details</h2>
+              <h2 className="text-xl font-bold text-white">Fee Details</h2>
               <p className="text-green-100 text-sm">Transaction Record</p>
             </div>
           </div>
@@ -100,7 +100,7 @@ const PaymentHistory = ({ payment, onClose }) => {
                 <p className="text-xs text-gray-500 uppercase tracking-wide">Fee Type</p>
               </div>
               <p className="font-semibold text-gray-900 capitalize">
-                {feeTypeLabel(payment.fee_type, 'General Payment')}
+                {feeTypeLabel(payment.fee_type, 'General Fee')}
               </p>
             </div>
           </div>

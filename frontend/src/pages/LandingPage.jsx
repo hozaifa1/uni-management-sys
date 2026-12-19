@@ -57,10 +57,10 @@ const LandingPage = () => {
         iconBg: 'bg-purple-400'
       },
       {
-        name: 'Payments',
+        name: 'Fees',
         href: '/payments',
         icon: DollarSign,
-        description: 'Process and track fee payments',
+        description: 'Process and track student fees',
         gradient: 'from-green-500 to-green-600',
         iconBg: 'bg-green-400'
       },
@@ -123,10 +123,10 @@ const LandingPage = () => {
         iconBg: 'bg-purple-400'
       },
       {
-        name: 'Payments',
+        name: 'Fees',
         href: '/payments',
         icon: DollarSign,
-        description: 'Record and view fee payments',
+        description: 'Record and view student fees',
         gradient: 'from-green-500 to-green-600',
         iconBg: 'bg-green-400'
       },
@@ -215,10 +215,10 @@ const LandingPage = () => {
         iconBg: 'bg-rose-400'
       },
       {
-        name: 'My Payments',
+        name: 'My Fees',
         href: '/student/payments',
         icon: DollarSign,
-        description: 'View payment history and dues',
+        description: 'View fee history and dues',
         gradient: 'from-green-500 to-green-600',
         iconBg: 'bg-green-400'
       },

@@ -174,7 +174,7 @@ const DashboardPage = () => {
 
         {/* Recent Payments */}
         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Payments</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Fees</h2>
           <div className="space-y-3">
             {recentPayments.length > 0 ? (
               recentPayments.slice(0, 5).map((payment, index) => (
@@ -200,7 +200,7 @@ const DashboardPage = () => {
             ) : (
               <div className="text-center py-8 text-gray-500">
                 <DollarSign className="w-12 h-12 mx-auto mb-2 text-gray-400" />
-                <p>No recent payments</p>
+                <p>No recent fees</p>
               </div>
             )}
           </div>

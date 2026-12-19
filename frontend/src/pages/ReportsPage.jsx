@@ -181,8 +181,8 @@ const ReportsPage = () => {
     selectedSubject, subjectOptions, selectedMajor, majors, dateParams, dateFrom, dateTo]);
 
   const summaryTitle = selectedStudentInfo
-    ? `Payment Summary (${selectedStudentInfo.student_id})`
-    : `Payment Summary (${selectedSemester ? `${selectedSemester} semester` : 'all semesters'})`;
+    ? `Fee Summary (${selectedStudentInfo.student_id})`
+    : `Fee Summary (${selectedSemester ? `${selectedSemester} semester` : 'all semesters'})`;
 
   const handleResetFilters = () => {
     setSelectedCourse('');
@@ -240,7 +240,7 @@ const ReportsPage = () => {
     } catch (error) {
       if (request !== latestRequest.current) return;
       console.error('Error fetching payment reports:', error);
-      toast.error('Failed to load payment reports');
+      toast.error('Failed to load fee reports');
     } finally {
       if (request === latestRequest.current) setLoading(false);
     }
@@ -260,7 +260,7 @@ const ReportsPage = () => {
     () => moneyTrends(
       dailyData.map((day) => ({ date: day.date, amount: day.total_amount })),
       unit,
-      { field: 'amount', amountTitle: 'Payments received by date (৳)', totalTitle: 'Total received so far (৳)' }
+      { field: 'amount', amountTitle: 'Fees received by date (৳)', totalTitle: 'Total received so far (৳)' }
     ),
     [dailyData, unit]
   );
@@ -275,7 +275,7 @@ const ReportsPage = () => {
     const tk = (value) => `Tk ${formatAmount(value)}`;
     let received = 0;
     downloadPdf(reportFileName('payment_report', selectedCourse, selectedStudentInfo?.student_id), {
-      title: 'Payment Report',
+      title: 'Fee Report',
       details: [
         ...(selectedStudentInfo ? [`Student: ${studentName(selectedStudentInfo)} (${selectedStudentInfo.student_id})`] : []),
         `Filters: ${filterSummary}`,
@@ -283,13 +283,13 @@ const ReportsPage = () => {
       stats: [
         ['Total amount', tk(stats.total_amount)],
         ['Net after discounts', tk(stats.net_amount)],
-        ['Payments', formatAmount(stats.payment_count)],
+        ['Fee Records', formatAmount(stats.payment_count)],
         ['Students', formatAmount(stats.student_count)],
       ],
       sections: [
         // The PDF font has no taka sign.
         ...paymentTrends.map((trend) => ({ ...trend, title: trend.title.replace('৳', 'Tk') })),
-        { title: 'Amount by payment type', chart: feeTypeChart },
+        { title: 'Amount by fee type', chart: feeTypeChart },
         ...(selectedStudent ? [] : [{
           title: 'Amount by current semester',
           chart: compareBars(semesterWiseData, (row) => row.semester, {
@@ -297,8 +297,8 @@ const ReportsPage = () => {
           }),
         }]),
         {
-          title: 'Payments received by date (Tk)',
-          head: ['Date', 'Payments', 'Amount', 'Discount', 'Total So Far'],
+          title: 'Fees received by date (Tk)',
+          head: ['Date', 'Fee Records', 'Amount', 'Discount', 'Total So Far'],
           body: dailyData.map((day) => {
             received += day.total_amount;
             return [
@@ -315,7 +315,7 @@ const ReportsPage = () => {
         },
         ...(selectedStudent ? [] : [{
           title: 'Semester summary (Tk)',
-          head: ['Semester', 'Total Amount', 'Discount', 'Net Amount', 'Payments', 'Students'],
+          head: ['Semester', 'Total Amount', 'Discount', 'Net Amount', 'Fee Records', 'Students'],
           body: semesterWiseData.map((row) => [
             row.semester || 'Not set',
             formatAmount(row.total_amount),
@@ -337,7 +337,7 @@ const ReportsPage = () => {
           <BarChart3 className="w-8 h-8 text-blue-600" />
           Reports
         </h1>
-        <p className="text-gray-600 mt-2">View payment, attendance and academic reports</p>
+        <p className="text-gray-600 mt-2">View fee, attendance and academic reports</p>
       </div>
 
       {/* Tab Navigation */}
@@ -351,7 +351,7 @@ const ReportsPage = () => {
           }`}
         >
           <DollarSign className="w-5 h-5 inline-block mr-2" />
-          Payment Reports
+          Fee Reports
         </button>
         <button
           onClick={() => setActiveTab('attendance')}
@@ -429,11 +429,11 @@ const ReportsPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
             {activeTab === 'payments' && (
               <SearchableSelect
-                label="Payment Type"
+                label="Fee Type"
                 value={selectedPaymentType}
                 onChange={setSelectedPaymentType}
                 options={PAYMENT_TYPES}
-                placeholder="All Payment Types"
+                placeholder="All Fee Types"
               />
             )}
             {activeTab === 'attendance' && (
@@ -541,14 +541,14 @@ const ReportsPage = () => {
       {activeTab === 'payments' && (
         <div className="mb-6">
           <TrendCard
-            title="Payment Progress by Date"
+            title="Fee Progress by Date"
             subtitle={selectedStudentInfo
               ? `${studentName(selectedStudentInfo)} (${selectedStudentInfo.student_id}) · ${filterSummary}`
               : filterSummary}
             charts={paymentTrends}
             unit={unit}
             onUnitChange={setUnit}
-            emptyText={loading ? 'Loading payments...' : 'No payments match these filters.'}
+            emptyText={loading ? 'Loading fees...' : 'No fees match these filters.'}
           />
         </div>
       )}
@@ -573,7 +573,7 @@ const ReportsPage = () => {
                 <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
                   <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2 mb-4">
                     <Calendar className="w-5 h-5 text-blue-600" />
-                    Semester-wise Payments
+                    Semester-wise Fees
                   </h3>
                   {semesterWiseData.length > 0 ? (
                     <ResponsiveContainer width="100%" height={300}>
@@ -588,7 +588,7 @@ const ReportsPage = () => {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <p className="text-gray-500 text-center py-10">No semester payment data available</p>
+                    <p className="text-gray-500 text-center py-10">No semester fee data available</p>
                   )}
                 </div>
               )}
@@ -612,7 +612,7 @@ const ReportsPage = () => {
                     </p>
                   </div>
                   <div className="p-4 bg-purple-50 rounded-lg">
-                    <p className="text-sm text-purple-600 mb-1">Payments</p>
+                    <p className="text-sm text-purple-600 mb-1">Fee Records</p>
                     <p className="text-2xl font-bold text-purple-800">
                       {currentSemesterData.stats?.payment_count || 0}
                     </p>
@@ -630,12 +630,12 @@ const ReportsPage = () => {
               <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
                 <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2 mb-4">
                   <DollarSign className="w-5 h-5 text-green-600" />
-                  Payments by Fee Type
+                  Fees by Type
                 </h3>
                 {feeTypeData.length > 0 ? (
                   <BarList chart={feeTypeChart} />
                 ) : (
-                  <p className="text-gray-500 text-center py-10">No fee type payment data available</p>
+                  <p className="text-gray-500 text-center py-10">No fee type data available</p>
                 )}
               </div>
 

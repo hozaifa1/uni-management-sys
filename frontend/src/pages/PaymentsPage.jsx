@@ -363,7 +363,7 @@ const PaymentsPage = () => {
       setCurrentPage(1);
     } catch (error) {
       console.error('Error fetching payments:', error);
-      toast.error('Failed to fetch payments');
+      toast.error('Failed to fetch fees');
     } finally {
       setLoading(false);
     }
@@ -618,11 +618,11 @@ const PaymentsPage = () => {
   const handleDeleteConfirm = async () => {
     try {
       await api.delete(`/payments/payments/${deleteConfirm.id}/`);
-      toast.success('Payment deleted successfully');
+      toast.success('Fee deleted successfully');
       fetchPayments();
     } catch (error) {
       console.error('Error deleting payment:', error);
-      toast.error('Failed to delete payment');
+      toast.error('Failed to delete fee');
     }
   };
 
@@ -633,7 +633,7 @@ const PaymentsPage = () => {
 
   const exportToCSV = () => {
     if (filteredPayments.length === 0) {
-      toast.error('No payments to export');
+      toast.error('No fees to export');
       return;
     }
 
@@ -688,12 +688,12 @@ const PaymentsPage = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success('Payments exported to CSV successfully');
+    toast.success('Fees exported to CSV successfully');
   };
 
   const exportToPDF = () => {
     if (filteredPayments.length === 0) {
-      toast.error('No payments to export');
+      toast.error('No fees to export');
       return;
     }
 
@@ -721,8 +721,8 @@ const PaymentsPage = () => {
       };
     };
 
-    downloadPdf(reportFileName('payments'), {
-      title: 'Payment Records',
+    downloadPdf(reportFileName('fees'), {
+      title: 'Fee Records',
       details: [
         `Filters: ${[
           selectedCourse,
@@ -733,22 +733,22 @@ const PaymentsPage = () => {
           dateFrom && `from ${formatDate(dateFrom)}`,
           dateTo && `up to ${formatDate(dateTo)}`,
           searchTerm && `search "${searchTerm}"`,
-        ].filter(Boolean).join(', ') || 'All payments'}`,
+        ].filter(Boolean).join(', ') || 'All fees'}`,
       ],
       stats: [
         ['Total amount', `Tk ${formatAmount(totalAmount)}`],
         ['Discount', `Tk ${formatAmount(totalDiscount)}`],
         ['Received', `Tk ${formatAmount(totalReceived)}`],
-        ['Payments', formatAmount(filteredPayments.length)],
+        ['Fee Records', formatAmount(filteredPayments.length)],
       ],
       sections: [
         ...moneyTrends(
           filteredPayments.map((p) => ({ date: p.payment_date, amount: p.amount_paid })),
           'day',
-          { field: 'amount', amountTitle: 'Payments received by date (Tk)', totalTitle: 'Total received so far (Tk)' }
+          { field: 'amount', amountTitle: 'Fees received by date (Tk)', totalTitle: 'Total received so far (Tk)' }
         ),
         {
-          title: 'Amount by payment type',
+          title: 'Amount by fee type',
           chart: compareBars(filteredPayments, (p) => feeTypeLabel(p.fee_type), { amountOf: (p) => p.amount_paid }),
         },
         {
@@ -756,7 +756,7 @@ const PaymentsPage = () => {
           chart: compareBars(filteredPayments, (p) => readable(p.payment_method), { amountOf: (p) => p.amount_paid }),
         },
         {
-          title: 'Payments (Tk)',
+          title: 'Fees (Tk)',
           head: ['Student Name', 'Student ID', 'Amount', 'Discount', 'Received', 'Date', 'Method', 'Fee Type', 'Regularity', 'Due', 'Cum. Due'],
           body: filteredPayments.map((p) => {
             const due = duesFor(p);
@@ -801,15 +801,15 @@ const PaymentsPage = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Payments</h1>
-          <p className="text-gray-600 mt-1">Manage student payments, dues, and receivables</p>
+          <h1 className="text-3xl font-bold text-gray-900">Fees</h1>
+          <p className="text-gray-600 mt-1">Manage student fees, dues, and receivables</p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
           className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
         >
           <Plus className="w-5 h-5" />
-          Add Payment
+          Add Fee
         </button>
       </div>
 
@@ -824,7 +824,7 @@ const PaymentsPage = () => {
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            Payments
+            Fees
           </button>
           <button
             onClick={() => setActiveTab('dues')}
@@ -1053,7 +1053,7 @@ const PaymentsPage = () => {
       {/* Export Buttons & Summary */}
       <div className="flex items-center justify-between">
         <div className="text-sm text-gray-500">
-          {filteredPayments.length} payment{filteredPayments.length !== 1 ? 's' : ''} found
+          {filteredPayments.length} fee record{filteredPayments.length !== 1 ? 's' : ''} found
           {filteredPayments.length > 0 && (
             <span className="ml-3 text-gray-700">
               · Total Amount: <span className="font-semibold">৳{filteredTotals.totalAmount.toLocaleString()}</span>
@@ -1223,7 +1223,7 @@ const PaymentsPage = () => {
               ) : (
                 <tr>
                   <td colSpan="9" className="px-6 py-12 text-center text-gray-500">
-                    No payments found. Add your first payment to get started!
+                    No fees found. Add your first fee to get started!
                   </td>
                 </tr>
               )}
@@ -1251,7 +1251,7 @@ const PaymentsPage = () => {
         {filteredPayments.length > 0 && (
           <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
             <div className="text-sm text-gray-700">
-              Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredPayments.length)} of {filteredPayments.length} payments
+              Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredPayments.length)} of {filteredPayments.length} fee records
             </div>
             <div className="flex gap-2">
               <button
@@ -1311,8 +1311,8 @@ const PaymentsPage = () => {
         isOpen={deleteConfirm.open}
         onClose={() => setDeleteConfirm({ open: false, id: null })}
         onConfirm={handleDeleteConfirm}
-        title="Delete Payment"
-        message="Are you sure you want to delete this payment record? This action cannot be undone."
+        title="Delete Fee"
+        message="Are you sure you want to delete this fee record? This action cannot be undone."
         confirmText="Delete"
         type="danger"
       />

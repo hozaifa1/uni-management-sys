@@ -58,7 +58,7 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
         transaction_id: formData.transaction_id || null,
         remarks: formData.remarks || null,
       });
-      toast.success('Payment updated');
+      toast.success('Fee updated');
       onSuccess();
     } catch (err) {
       console.error(err);
@@ -68,7 +68,7 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
           toast.error(`${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
         });
       } else {
-        toast.error('Failed to update payment');
+        toast.error('Failed to update fee');
       }
     } finally {
       setLoading(false);
@@ -83,7 +83,7 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
             <div className="p-2 bg-blue-100 rounded-lg">
               <DollarSign className="w-6 h-6 text-blue-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900">Edit Payment</h2>
+            <h2 className="text-2xl font-bold text-gray-900">Edit Fee</h2>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-6 h-6 text-gray-600" />

@@ -339,14 +339,14 @@ const StudentDashboard = () => {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-800 flex items-center">
             <DollarSign className="w-5 h-5 mr-2 text-green-600" />
-            Recent Payments
+            Recent Fees
           </h3>
           <a href="/student/payments" className="text-sm text-blue-600 hover:text-blue-700">
             View All →
           </a>
         </div>
         {payments.length === 0 ? (
-          <p className="text-gray-500 text-center py-8">No payment records available</p>
+          <p className="text-gray-500 text-center py-8">No fee records available</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full">
@@ -397,8 +397,8 @@ const StudentDashboard = () => {
           className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
         >
           <DollarSign className="w-8 h-8 text-green-600 mb-3" />
-          <h3 className="text-lg font-semibold text-gray-800 mb-2">My Payments</h3>
-          <p className="text-gray-600 text-sm">Check payment history and pending dues</p>
+          <h3 className="text-lg font-semibold text-gray-800 mb-2">My Fees</h3>
+          <p className="text-gray-600 text-sm">Check fee history and pending dues</p>
         </a>
 
         <a

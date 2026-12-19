@@ -117,7 +117,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
       };
 
       await api.post('/payments/payments/', payload);
-      toast.success('Payment added successfully!');
+      toast.success('Fee added successfully!');
       onSuccess();
     } catch (error) {
       console.error('Error adding payment:', error);
@@ -132,7 +132,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
           }
         });
       } else {
-        toast.error(error.response?.data?.detail || 'Failed to add payment. Please try again.');
+        toast.error(error.response?.data?.detail || 'Failed to add fee. Please try again.');
       }
     } finally {
       setLoading(false);
@@ -148,7 +148,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
             <div className="p-2 bg-green-100 rounded-lg">
               <DollarSign className="w-6 h-6 text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900">Add New Payment</h2>
+            <h2 className="text-2xl font-bold text-gray-900">Add New Fee</h2>
           </div>
           <button
             onClick={onClose}
@@ -432,7 +432,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
             disabled={loading}
             className="px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Adding...' : 'Add Payment'}
+            {loading ? 'Adding...' : 'Add Fee'}
           </button>
         </div>
       </div>

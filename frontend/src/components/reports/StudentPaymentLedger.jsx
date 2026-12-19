@@ -11,7 +11,7 @@ import {
 } from '../../utils/reportExport';
 import { compareBars, moneyTrends } from '../../utils/trends';
 
-const HEAD = ['Date', 'Payment Type', 'Semester', 'Method', 'Transaction ID', 'Paid', 'Discount', 'Late Fine'];
+const HEAD = ['Date', 'Fee Type', 'Semester', 'Method', 'Transaction ID', 'Paid', 'Discount', 'Late Fine'];
 
 /** Date-by-date payments of one student, for the filters in `params`. */
 const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
@@ -62,13 +62,13 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
     amount(ledger.totals.late_fine),
   ];
 
-  const fileName = () => reportFileName('student_payments', ledger.student.student_id);
+  const fileName = () => reportFileName('student_fees', ledger.student.student_id);
 
   const exportPdf = () => {
     const { student, payments, totals } = ledger;
     let paid = 0;
     downloadPdf(fileName(), {
-      title: 'Student Payment Report',
+      title: 'Student Fee Report',
       details: [
         `Student: ${student.name} (${student.student_id})`,
         `Course: ${student.course} | Intake: ${student.intake} | Semester: ${student.semester}`,
@@ -78,7 +78,7 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
         ['Total paid', `Tk ${formatAmount(totals.amount_paid)}`],
         ['Discount', `Tk ${formatAmount(totals.discount_amount)}`],
         ['Late fine', `Tk ${formatAmount(totals.late_fine)}`],
-        ['Payments', totals.payment_count],
+        ['Fee Records', totals.payment_count],
       ],
       sections: [
         ...moneyTrends(
@@ -87,13 +87,13 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
           { field: 'amount', amountTitle: 'Paid by date (Tk)', totalTitle: 'Total paid so far (Tk)' }
         ),
         {
-          title: 'Paid by payment type',
+          title: 'Paid by fee type',
           chart: compareBars(payments, (payment) => payment.fee_type_display, {
             amountOf: (payment) => payment.amount_paid,
           }),
         },
         {
-          title: 'Payments by date (Tk)',
+          title: 'Fees by date (Tk)',
           head: [...HEAD, 'Paid So Far'],
           body: payments.map((payment) => {
             paid += payment.amount_paid;
@@ -110,7 +110,7 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
       ...ledger.payments.map((payment) => toRow(payment, Number)),
       totalsRow(Number),
     ]);
-    toast.success('Student payment report downloaded');
+    toast.success('Student fee report downloaded');
   };
 
   const hasPayments = ledger?.payments.length > 0;
@@ -121,7 +121,7 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
         <div>
           <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
             <Receipt className="w-5 h-5 text-blue-600" />
-            Student Payment Report
+            Student Fee Report
           </h3>
           {status === 'ready' && (
             <p className="text-sm text-gray-600 mt-1">
@@ -152,14 +152,14 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
           Select a student above to see what they paid, date by date.
         </p>
       )}
-      {status === 'loading' && <p className="text-gray-500 text-center py-8">Loading payments...</p>}
+      {status === 'loading' && <p className="text-gray-500 text-center py-8">Loading fees...</p>}
       {status === 'error' && (
         <p className="text-red-600 text-center py-8">
-          Could not load this student&apos;s payments. Use Refresh to try again.
+          Could not load this student&apos;s fees. Use Refresh to try again.
         </p>
       )}
       {status === 'ready' && !hasPayments && (
-        <p className="text-gray-500 text-center py-8">No payments match these filters.</p>
+        <p className="text-gray-500 text-center py-8">No fees match these filters.</p>
       )}
       {status === 'ready' && hasPayments && (
         <div className="overflow-x-auto">
@@ -193,7 +193,7 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey, unit }) => {
             <tfoot className="bg-gray-50 font-semibold">
               <tr>
                 <td className="px-4 py-3 text-sm" colSpan={5}>
-                  Total ({ledger.totals.payment_count} payments)
+                  Total ({ledger.totals.payment_count} fee records)
                 </td>
                 {totalsRow((value) => `৳${formatAmount(value)}`).slice(5).map((cell, index) => (
                   <td key={HEAD[index + 5]} className="px-4 py-3 text-sm text-right tabular-nums whitespace-nowrap">
