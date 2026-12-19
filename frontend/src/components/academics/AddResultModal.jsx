@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { X, Search, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import Select from '../common/Select';
 
 const EXAM_TYPE_OPTIONS = [
   { value: 'incourse_1st', label: '1st Incourse' },
@@ -444,7 +445,7 @@ const AddResultModal = ({ onClose, onSuccess, students = [], subjects: initialSu
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Subject <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               name="subject"
               value={formData.subject}
               onChange={handleChange}
@@ -461,7 +462,7 @@ const AddResultModal = ({ onClose, onSuccess, students = [], subjects: initialSu
                   {subject.code ? `${subject.code} - ` : ''}{subject.name} (Max: {subject.total_marks})
                 </option>
               ))}
-            </select>
+            </Select>
             {filteredSubjects.length === 0 && selectedStudent && (
               <p className="text-sm text-yellow-600 mt-1">
                 No subjects found for this student's course. Please ensure subjects are seeded.
@@ -474,7 +475,7 @@ const AddResultModal = ({ onClose, onSuccess, students = [], subjects: initialSu
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Exam Type <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               name="exam_type"
               value={formData.exam_type}
               onChange={handleChange}
@@ -489,7 +490,7 @@ const AddResultModal = ({ onClose, onSuccess, students = [], subjects: initialSu
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
             {examsLoading && (
               <p className="text-sm text-gray-500 mt-1">Loading exams...</p>
             )}

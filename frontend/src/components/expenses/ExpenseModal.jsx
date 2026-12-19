@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { X, Wallet, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import Select from '../common/Select';
 
 const monthLabel = (d) => {
   const dt = d ? new Date(d) : new Date();
@@ -141,18 +142,19 @@ const ExpenseModal = ({
               Category <span className="text-red-500">*</span>
             </label>
             <div className="flex gap-2">
-              <select
+              <Select
                 name="category"
                 value={formData.category}
                 onChange={handleChange}
                 required
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                wrapperClassName="flex-1 min-w-0"
+                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">— Select —</option>
                 {categories.filter((c) => c.is_active).map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
-              </select>
+              </Select>
               {onAddCategory && (
                 <button
                   type="button"
@@ -171,7 +173,7 @@ const ExpenseModal = ({
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Apply to schedule <span className="text-gray-400">(optional)</span>
               </label>
-              <select
+              <Select
                 name="schedule"
                 value={formData.schedule}
                 onChange={handleChange}
@@ -183,7 +185,7 @@ const ExpenseModal = ({
                     {s.payee ? `${s.payee} • ` : ''}৳{Number(s.amount_per_period).toLocaleString()}/{s.frequency}
                   </option>
                 ))}
-              </select>
+              </Select>
               <p className="text-xs text-gray-500 mt-1">
                 Linking pays down the recurring obligation.
               </p>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import Select from '../common/Select';
 
 const KIND_OPTIONS = [
   { value: 'salary', label: 'Salary' },
@@ -104,7 +105,7 @@ const AddCategoryModal = ({ onClose, onSuccess, initial = null }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Kind</label>
-            <select
+            <Select
               name="kind"
               value={formData.kind}
               onChange={handleChange}
@@ -113,7 +114,7 @@ const AddCategoryModal = ({ onClose, onSuccess, initial = null }) => {
               {KIND_OPTIONS.map((k) => (
                 <option key={k.value} value={k.value}>{k.label}</option>
               ))}
-            </select>
+            </Select>
             <p className="text-xs text-gray-500 mt-1">Used for grouping and colors.</p>
           </div>
 

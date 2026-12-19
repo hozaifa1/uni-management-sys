@@ -9,6 +9,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import api from '../../services/api';
+import Select from '../../components/common/Select';
 
 const MyAttendance = () => {
   const [loading, setLoading] = useState(true);
@@ -128,16 +129,17 @@ const MyAttendance = () => {
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
           <div className="flex items-center gap-4">
             <BookOpen className="w-5 h-5 text-gray-400" />
-            <select
+            <Select
               value={selectedSubject}
               onChange={(e) => setSelectedSubject(e.target.value)}
-              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              wrapperClassName="flex-1 min-w-0"
+              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
             >
               <option value="">All Subjects</option>
               {subjects.map(subject => (
                 <option key={subject.id} value={subject.id}>{subject.name}</option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       )}

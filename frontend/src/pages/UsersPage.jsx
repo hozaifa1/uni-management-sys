@@ -8,6 +8,7 @@ import UserModal from '../components/users/UserModal';
 import ResetPasswordModal from '../components/users/ResetPasswordModal';
 import { readErrors } from '../components/users/userForm';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../utils/roles';
+import Select from '../components/common/Select';
 
 const PAGE_SIZE = 20;
 
@@ -133,7 +134,7 @@ const UsersPage = () => {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        <select
+        <Select
           name="role"
           aria-label="Filter by role"
           value={filters.role}
@@ -144,8 +145,8 @@ const UsersPage = () => {
           {Object.entries(ROLE_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           name="is_active"
           aria-label="Filter by status"
           value={filters.is_active}
@@ -155,7 +156,7 @@ const UsersPage = () => {
           <option value="">Any status</option>
           <option value="true">Active only</option>
           <option value="false">Inactive only</option>
-        </select>
+        </Select>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">

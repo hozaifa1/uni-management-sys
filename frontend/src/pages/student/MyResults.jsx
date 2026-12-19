@@ -5,6 +5,7 @@ import {
   Award, BarChart3, FileText 
 } from 'lucide-react';
 import api from '../../services/api';
+import Select from '../../components/common/Select';
 
 const MyResults = () => {
   const { user } = useAuth();
@@ -213,10 +214,11 @@ const MyResults = () => {
       <div className="bg-white rounded-lg shadow-md p-6 mb-6">
         <div className="flex items-center space-x-4">
           <Filter className="w-5 h-5 text-gray-600" />
-          <select
+          <Select
             value={selectedExam}
             onChange={(e) => setSelectedExam(e.target.value)}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            wrapperClassName="flex-1 min-w-0"
+            className="px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             <option value="">All Exams</option>
             {exams.map((exam) => (
@@ -224,7 +226,7 @@ const MyResults = () => {
                 {exam.name} - {new Date(exam.exam_date).toLocaleDateString()}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

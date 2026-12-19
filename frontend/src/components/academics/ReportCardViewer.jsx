@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Download, FileText, Mail, RotateCcw, MessageCircle, Users, ChevronDown, ChevronUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import Select from '../common/Select';
 
 const EXAM_TYPE_OPTIONS = [
   { value: 'incourse_1st', label: '1st Incourse' },
@@ -330,7 +331,7 @@ const ReportCardViewer = () => {
                 {/* Course Filter */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Course</label>
-                  <select
+                  <Select
                     value={selectedCourse}
                     onChange={(e) => handleCourseChange(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -341,13 +342,13 @@ const ReportCardViewer = () => {
                         {course}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Intake Filter */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Intake</label>
-                  <select
+                  <Select
                     value={selectedIntake}
                     onChange={(e) => handleIntakeChange(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -358,13 +359,13 @@ const ReportCardViewer = () => {
                         {intake}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Semester Filter */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Semester</label>
-                  <select
+                  <Select
                     value={selectedSemester}
                     onChange={(e) => handleSemesterChange(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -375,7 +376,7 @@ const ReportCardViewer = () => {
                         {sem}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -384,7 +385,7 @@ const ReportCardViewer = () => {
                 {/* Exam Type Filter */}
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Exam Type</label>
-                  <select
+                  <Select
                     value={selectedExamType}
                     onChange={(e) => setSelectedExamType(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -395,7 +396,7 @@ const ReportCardViewer = () => {
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Student Selection */}
@@ -403,7 +404,7 @@ const ReportCardViewer = () => {
                   <label className="block text-xs font-medium text-gray-500 mb-1">
                     Student ({filteredOptions.students.length} with results)
                   </label>
-                  <select
+                  <Select
                     value={selectedStudent}
                     onChange={(e) => handleStudentChange(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -414,7 +415,7 @@ const ReportCardViewer = () => {
                         {student.student_id} - {student.user?.first_name} {student.user?.last_name} ({student.course} - {student.semester} Sem)
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 

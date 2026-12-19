@@ -13,6 +13,7 @@ import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { canEditRecords } from '../utils/roles';
+import Select from '../components/common/Select';
 
 const ALL_SEMESTERS = ['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'];
 const COURSE_OPTIONS = ['BBA', 'MBA', 'CSE', 'THM'];
@@ -133,36 +134,36 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Course</label>
-            <select
+            <Select
               value={courseFilter}
               onChange={(e) => handleCourseChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">All Courses</option>
               {COURSE_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Intake</label>
-            <select
+            <Select
               value={intakeFilter}
               onChange={(e) => setIntakeFilter(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">All Intakes ({intakeOptions.length})</option>
               {intakeOptions.map((i) => <option key={i} value={i}>{i}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Semester</label>
-            <select
+            <Select
               value={semesterFilter}
               onChange={(e) => setSemesterFilter(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">All Semesters</option>
               {ALL_SEMESTERS.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Search</label>
@@ -859,7 +860,7 @@ const PaymentsPage = () => {
           {/* Course Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Course</label>
-            <select
+            <Select
               value={selectedCourse}
               onChange={(e) => handleCourseChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -870,13 +871,13 @@ const PaymentsPage = () => {
                   {course}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Intake Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Intake</label>
-            <select
+            <Select
               value={selectedIntake}
               onChange={(e) => handleIntakeChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -887,13 +888,13 @@ const PaymentsPage = () => {
                   {intake}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Semester Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Semester</label>
-            <select
+            <Select
               value={selectedSemester}
               onChange={(e) => handleSemesterChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -904,13 +905,13 @@ const PaymentsPage = () => {
                   {sem}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Fee Type Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Fee Type</label>
-            <select
+            <Select
               value={selectedFeeType}
               onChange={(e) => handleFeeTypeChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -920,14 +921,14 @@ const PaymentsPage = () => {
                   {type.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Exam Filter - Only shown when fee type is 'exam' */}
           {selectedFeeType === 'exam' && (
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">Exam</label>
-              <select
+              <Select
                 value={selectedExam}
                 onChange={(e) => setSelectedExam(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -938,7 +939,7 @@ const PaymentsPage = () => {
                     {exam.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -946,7 +947,7 @@ const PaymentsPage = () => {
           {selectedFeeType !== 'exam' && (
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">Method</label>
-              <select
+              <Select
                 value={selectedMethod}
                 onChange={(e) => setSelectedMethod(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -956,7 +957,7 @@ const PaymentsPage = () => {
                     {method.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
         </div>
@@ -981,7 +982,7 @@ const PaymentsPage = () => {
           {/* Student Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Student</label>
-            <select
+            <Select
               value={selectedStudent}
               onChange={(e) => handleStudentChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -992,14 +993,14 @@ const PaymentsPage = () => {
                   {student.student_id} - {student.user?.first_name} {student.user?.last_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Payment Method Filter - shown here when exam type is selected */}
           {selectedFeeType === 'exam' && (
             <div>
               <label className="block text-xs font-medium text-gray-500 mb-1">Method</label>
-              <select
+              <Select
                 value={selectedMethod}
                 onChange={(e) => setSelectedMethod(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1009,7 +1010,7 @@ const PaymentsPage = () => {
                     {method.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 

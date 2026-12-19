@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, Upload, User, ChevronDown, ChevronUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import Select from '../common/Select';
 
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
@@ -71,7 +72,7 @@ const SelectField = ({ label, name, options, required = false, placeholder = 'Se
     <label className="block text-sm font-medium text-gray-700 mb-1">
       {label} {required && <span className="text-red-500">*</span>}
     </label>
-    <select
+    <Select
       name={name}
       value={value}
       onChange={onChange}
@@ -84,7 +85,7 @@ const SelectField = ({ label, name, options, required = false, placeholder = 'Se
           {opt.label || opt}
         </option>
       ))}
-    </select>
+    </Select>
   </div>
 );
 
@@ -448,7 +449,7 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
                       {loadingMajors ? (
                         <div className="text-sm text-gray-500">Loading majors...</div>
                       ) : (
-                        <select
+                        <Select
                           name="major"
                           value={formData.major}
                           onChange={handleChange}
@@ -461,7 +462,7 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
                               {major.name}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       )}
                     </div>
                   </div>

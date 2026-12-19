@@ -14,6 +14,7 @@ import ConfirmDialog from '../components/common/ConfirmDialog';
 import ExpenseModal from '../components/expenses/ExpenseModal';
 import ScheduleModal from '../components/expenses/ScheduleModal';
 import AddCategoryModal from '../components/expenses/AddCategoryModal';
+import Select from '../components/common/Select';
 
 const FREQUENCY_LABELS = {
   monthly: 'Monthly', weekly: 'Weekly', quarterly: 'Quarterly',
@@ -341,16 +342,17 @@ const LedgerPanel = ({ expenses, categories, canEdit, canDelete, onEdit, onDelet
               className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <select
+          <Select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
+            wrapperClassName="w-52"
             className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
             <option value="">All categories</option>
             {(categories || []).map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
-          </select>
+          </Select>
           <input
             type="date"
             value={dateFrom}

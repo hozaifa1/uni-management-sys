@@ -19,6 +19,7 @@ import {
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { canCorrectMarks } from '../utils/roles';
+import Select from '../components/common/Select';
 
 const ALL_SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
@@ -640,7 +641,7 @@ const AttendancePage = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Course</label>
-                <select
+                <Select
                   value={selectedCourse}
                   onChange={(e) => handleCourseChange(e.target.value)}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all disabled:bg-gray-100 disabled:cursor-not-allowed"
@@ -650,12 +651,12 @@ const AttendancePage = () => {
                   {courses.map(course => (
                     <option key={course} value={course}>{course}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Intake</label>
-                <select
+                <Select
                   value={selectedIntake}
                   onChange={(e) => handleIntakeChange(e.target.value)}
                   disabled={!selectedCourse}
@@ -665,12 +666,12 @@ const AttendancePage = () => {
                   {intakes.map(intake => (
                     <option key={intake} value={intake}>{intake} Intake</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
-                <select
+                <Select
                   value={selectedSemester}
                   onChange={(e) => handleSemesterChange(e.target.value)}
                   disabled={!selectedIntake}
@@ -680,13 +681,13 @@ const AttendancePage = () => {
                   {ALL_SEMESTERS.map(sem => (
                     <option key={sem} value={sem}>{sem} Semester</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {requiresMajor && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Major</label>
-                  <select
+                  <Select
                     value={selectedMajor}
                     onChange={(e) => {
                       setSelectedMajor(e.target.value);
@@ -708,13 +709,13 @@ const AttendancePage = () => {
                     {majors.map((m) => (
                       <option key={m.id} value={String(m.id)}>{m.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
-                <select
+                <Select
                   value={selectedSubject}
                   onChange={(e) => setSelectedSubject(e.target.value)}
                   disabled={!selectedSemester || (requiresMajor && !selectedMajor && subjects.length === 0)}
@@ -724,7 +725,7 @@ const AttendancePage = () => {
                   {subjects.map(subject => (
                     <option key={subject.id} value={subject.id}>{subject.name}</option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="flex items-end">

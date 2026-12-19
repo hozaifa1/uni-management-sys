@@ -3,6 +3,7 @@ import { X, Search, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { FEE_TYPES } from '../../utils/feeTypes';
+import Select from '../common/Select';
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: 'cash', label: 'Cash' },
@@ -233,7 +234,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Fee Type
               </label>
-              <select
+              <Select
                 name="fee_type"
                 value={formData.fee_type}
                 onChange={handleChange}
@@ -245,14 +246,14 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                     {type.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Regularity
               </label>
-              <select
+              <Select
                 name="payment_regularity"
                 value={formData.payment_regularity}
                 onChange={handleChange}
@@ -263,7 +264,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                     {opt.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -271,7 +272,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
-              <select
+              <Select
                 name="semester"
                 value={formData.semester}
                 onChange={handleChange}
@@ -281,7 +282,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                 {['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'].map(s => (
                   <option key={s} value={s}>{s}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Late Fine</label>
@@ -370,7 +371,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Payment Method <span className="text-red-500">*</span>
               </label>
-              <select
+              <Select
                 name="payment_method"
                 value={formData.payment_method}
                 onChange={handleChange}
@@ -382,7 +383,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                     {method.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 

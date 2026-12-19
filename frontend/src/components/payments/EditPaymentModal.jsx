@@ -3,6 +3,7 @@ import { X, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { FEE_TYPES } from '../../utils/feeTypes';
+import Select from '../common/Select';
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: 'cash', label: 'Cash' },
@@ -97,19 +98,19 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1">Fee Type</label>
-              <select name="fee_type" value={formData.fee_type} onChange={handleChange}
+              <Select name="fee_type" value={formData.fee_type} onChange={handleChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg">
                 <option value="">— None —</option>
                 {FEE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Semester</label>
-              <select name="semester" value={formData.semester} onChange={handleChange}
+              <Select name="semester" value={formData.semester} onChange={handleChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg">
                 <option value="">— None —</option>
                 {SEMESTERS.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -148,11 +149,11 @@ const EditPaymentModal = ({ payment, onClose, onSuccess }) => {
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Method *</label>
-              <select name="payment_method" value={formData.payment_method}
+              <Select name="payment_method" value={formData.payment_method}
                 onChange={handleChange} required
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg">
                 {PAYMENT_METHOD_OPTIONS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
 

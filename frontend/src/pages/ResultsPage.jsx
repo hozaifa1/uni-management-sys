@@ -10,6 +10,7 @@ import ReportCardViewer from '../components/academics/ReportCardViewer';
 import AddResultModal from '../components/academics/AddResultModal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import Select from '../components/common/Select';
 
 const ResultsPage = () => {
   const { user } = useAuth();
@@ -562,7 +563,7 @@ const ResultsPage = () => {
           {/* Course Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Course</label>
-            <select
+            <Select
               value={selectedCourse}
               onChange={(e) => handleCourseChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -573,13 +574,13 @@ const ResultsPage = () => {
                   {course}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Semester Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Semester</label>
-            <select
+            <Select
               value={selectedSemester}
               onChange={(e) => handleSemesterChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -590,13 +591,13 @@ const ResultsPage = () => {
                   {sem}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Intake Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Intake</label>
-            <select
+            <Select
               value={selectedIntake}
               onChange={(e) => handleIntakeChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -607,7 +608,7 @@ const ResultsPage = () => {
                   {intake}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -619,7 +620,7 @@ const ResultsPage = () => {
                 Major/Specialization
                 <span className="ml-1 text-blue-500 text-xs">(Optional)</span>
               </label>
-              <select
+              <Select
                 value={selectedMajor}
                 onChange={(e) => handleMajorChange(e.target.value)}
                 className="w-full px-3 py-2 border border-blue-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-blue-50"
@@ -630,7 +631,7 @@ const ResultsPage = () => {
                     {major.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="md:col-span-2 flex items-end">
               <p className="text-xs text-gray-500 italic">
@@ -645,7 +646,7 @@ const ResultsPage = () => {
           {/* Subject Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Subject</label>
-            <select
+            <Select
               value={selectedSubject}
               onChange={(e) => setSelectedSubject(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -656,13 +657,13 @@ const ResultsPage = () => {
                   {subject.code ? `${subject.code} - ${subject.name}` : subject.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Exam Type Filter */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Exam Type</label>
-            <select
+            <Select
               value={selectedExamType}
               onChange={(e) => setSelectedExamType(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -673,7 +674,7 @@ const ResultsPage = () => {
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -693,7 +694,7 @@ const ResultsPage = () => {
 
           {/* Student Filter */}
           <div>
-            <select
+            <Select
               value={selectedStudent}
               onChange={(e) => handleStudentChange(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -704,7 +705,7 @@ const ResultsPage = () => {
                   {student.student_id} - {student.user?.first_name} {student.user?.last_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Reset Filters */}

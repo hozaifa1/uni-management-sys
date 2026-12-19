@@ -12,6 +12,7 @@ import StudentDetailModal from '../components/students/StudentDetailModal';
 import EditStudentModal from '../components/students/EditStudentModal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import Select from '../components/common/Select';
 
 const COURSE_OPTIONS = [
   { value: 'BBA', label: 'BBA' },
@@ -290,7 +291,7 @@ const StudentsPage = () => {
 
           {/* Course Filter */}
           <div>
-            <select
+            <Select
               value={selectedCourse}
               onChange={(e) => handleCourseChange(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -301,12 +302,12 @@ const StudentsPage = () => {
                   {course.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Intake Filter */}
           <div>
-            <select
+            <Select
               value={selectedIntake}
               onChange={(e) => setSelectedIntake(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -317,12 +318,12 @@ const StudentsPage = () => {
                   {intake}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Semester Filter */}
           <div>
-            <select
+            <Select
               value={selectedSemester}
               onChange={(e) => setSelectedSemester(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -333,7 +334,7 @@ const StudentsPage = () => {
                   {sem}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Session Filter */}

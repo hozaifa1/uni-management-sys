@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../../utils/roles';
 import { FieldError, PasswordFields, inputClass, readErrors } from './userForm';
+import Select from '../common/Select';
 
 const TEXT_FIELDS = [
   { name: 'first_name', label: 'First name' },
@@ -89,7 +90,7 @@ const UserModal = ({ account = null, isSelf = false, onClose, onSuccess }) => {
             <label htmlFor="user-role" className="block text-sm font-medium text-gray-700 mb-1">
               Role <span className="text-red-500">*</span>
             </label>
-            <select
+            <Select
               id="user-role"
               name="role"
               value={form.role}
@@ -102,7 +103,7 @@ const UserModal = ({ account = null, isSelf = false, onClose, onSuccess }) => {
               {Object.entries(ROLE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
-            </select>
+            </Select>
             <p className="text-xs text-gray-500 mt-1">
               {isSelf && 'You cannot change your own role.'}
               {isStudentRecord && 'This login belongs to a student record, so its role is fixed.'}
