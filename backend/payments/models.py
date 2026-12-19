@@ -144,9 +144,11 @@ class ExpenseCategory(models.Model):
         ('salary', 'Salary'),
         ('rent', 'Rent'),
         ('utility', 'Utility'),
-        ('food', 'Food'),
+        ('entertainment', 'Entertainment'),
         ('conveyance', 'Conveyance'),
         ('maintenance', 'Maintenance'),
+        ('exam', 'Exam'),
+        ('development', 'Development'),
         ('other', 'Other'),
     ]
 

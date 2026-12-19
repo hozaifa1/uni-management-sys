@@ -145,6 +145,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
     Serializer for Expense model.
     """
 
+    MAX_DESCRIPTION_WORDS = 200
+
     created_by_name = serializers.CharField(
         source='created_by.get_full_name',
         read_only=True,
@@ -169,6 +171,14 @@ class ExpenseSerializer(serializers.ModelSerializer):
             return None
         s = obj.schedule
         return f"{s.category.name}{(' - ' + s.payee) if s.payee else ''}"
+
+    def validate_description(self, value):
+        words = len((value or '').split())
+        if words > self.MAX_DESCRIPTION_WORDS:
+            raise serializers.ValidationError(
+                f'Keep the description within {self.MAX_DESCRIPTION_WORDS} words (now {words}).'
+            )
+        return value
 
     def validate_amount(self, value):
         if value is None or value <= 0:

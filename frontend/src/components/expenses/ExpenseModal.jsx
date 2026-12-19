@@ -8,6 +8,10 @@ const monthLabel = (d) => {
   return dt.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 };
 
+const MAX_DESCRIPTION_WORDS = 200;
+
+const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+
 const ExpenseModal = ({
   onClose,
   onSuccess,
@@ -16,7 +20,8 @@ const ExpenseModal = ({
   initial = null,
   onAddCategory,
 }) => {
-  const isEdit = !!initial;
+  // `initial` may carry only a preset category (recording from a dues card).
+  const isEdit = !!initial?.id;
   const [formData, setFormData] = useState({
     category: initial?.category || '',
     schedule: initial?.schedule || '',
@@ -27,6 +32,8 @@ const ExpenseModal = ({
     description: initial?.description || '',
   });
   const [loading, setLoading] = useState(false);
+  const descriptionWords = countWords(formData.description);
+  const descriptionTooLong = descriptionWords > MAX_DESCRIPTION_WORDS;
 
   // Schedules filtered by selected category.
   const filteredSchedules = useMemo(() => {
@@ -42,7 +49,7 @@ const ExpenseModal = ({
     setFormData((p) => ({
       ...p,
       schedule: '',
-      amount: p.amount || (cat?.default_amount ? String(cat.default_amount) : ''),
+      amount: p.amount || (Number(cat?.default_amount) > 0 ? String(cat.default_amount) : ''),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.category]);
@@ -73,6 +80,9 @@ const ExpenseModal = ({
       return toast.error('Amount must be greater than 0');
     }
     if (!formData.expense_date) return toast.error('Expense date is required');
+    if (descriptionTooLong) {
+      return toast.error(`Keep the description within ${MAX_DESCRIPTION_WORDS} words`);
+    }
 
     setLoading(true);
     try {
@@ -241,14 +251,23 @@ const ExpenseModal = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <label htmlFor="expense-description" className="block text-sm font-medium text-gray-700 mb-1">
+              Description <span className="text-gray-400">(optional, up to {MAX_DESCRIPTION_WORDS} words)</span>
+            </label>
             <textarea
+              id="expense-description"
               name="description"
               value={formData.description}
               onChange={handleChange}
-              rows="2"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              rows="3"
+              placeholder="Short note about this expense"
+              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 ${
+                descriptionTooLong ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'
+              }`}
             />
+            <p className={`text-xs mt-1 text-right ${descriptionTooLong ? 'text-red-600' : 'text-gray-500'}`}>
+              {descriptionWords} / {MAX_DESCRIPTION_WORDS} words
+            </p>
           </div>
         </form>
 

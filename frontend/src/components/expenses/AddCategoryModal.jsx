@@ -7,9 +7,11 @@ const KIND_OPTIONS = [
   { value: 'salary', label: 'Salary' },
   { value: 'rent', label: 'Rent' },
   { value: 'utility', label: 'Utility' },
-  { value: 'food', label: 'Food' },
+  { value: 'entertainment', label: 'Entertainment' },
   { value: 'conveyance', label: 'Conveyance' },
   { value: 'maintenance', label: 'Maintenance' },
+  { value: 'exam', label: 'Exam' },
+  { value: 'development', label: 'Development' },
   { value: 'other', label: 'Other' },
 ];
 
