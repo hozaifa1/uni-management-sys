@@ -73,11 +73,11 @@ const PaymentHistory = ({ payment, onClose }) => {
               <p className="text-sm text-gray-500">{payment.student_id || 'N/A'}</p>
             </div>
 
-            {/* Payment Date */}
+            {/* Received Date */}
             <div className="p-4 bg-gray-50 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="w-4 h-4 text-gray-400" />
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Payment Date</p>
+                <p className="text-xs text-gray-500 uppercase tracking-wide">Received Date</p>
               </div>
               <p className="font-semibold text-gray-900">{formatDate(payment.payment_date)}</p>
             </div>

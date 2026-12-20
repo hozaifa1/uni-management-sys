@@ -248,7 +248,7 @@ const MyPayments = () => {
                                   </p>
                                 </div>
                                 <div>
-                                  <p className="text-xs text-gray-500">Payment Date</p>
+                                  <p className="text-xs text-gray-500">Received Date</p>
                                   <p className="text-sm font-semibold text-gray-800">
                                     {new Date(payment.payment_date).toLocaleDateString()}
                                   </p>

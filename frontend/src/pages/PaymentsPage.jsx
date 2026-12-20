@@ -678,7 +678,7 @@ const PaymentsPage = () => {
       };
     };
 
-    const headers = ['Student Name', 'Student ID', 'Amount', 'Payment Date', 'Method', 'Fee Type', 'Regularity', 'Due (latest sem)', 'Cumulative Due'];
+    const headers = ['Student Name', 'Student ID', 'Amount', 'Received Date', 'Method', 'Fee Type', 'Regularity', 'Due (latest sem)', 'Cumulative Due'];
     const csvData = filteredPayments.map(p => {
       const d = duesFor(p);
       return [
@@ -1119,7 +1119,7 @@ const PaymentsPage = () => {
                   Received
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Payment Date
+                  Received Date
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Type
