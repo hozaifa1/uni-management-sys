@@ -36,6 +36,15 @@ const RECEIVABLE_COLUMNS = [
   { key: 'library_deposit', label: 'Library Deposit' },
 ];
 
+const TUITION_MONTHS = 6;
+
+// Semester fee plus the semester's tuition, less what was received. Negative
+// means overpaid. Null when the record has no fees set, so nothing to work out.
+const semesterDue = (s) => {
+  const fees = Number(s.semester_fee || 0) + TUITION_MONTHS * Number(s.monthly_tuition_fee || 0);
+  return fees ? fees - Number(s.semester_total_received || 0) : null;
+};
+
 const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
   const [search, setSearch] = useState('');
   const [courseFilter, setCourseFilter] = useState('');
@@ -191,6 +200,7 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
         </div>
         <div className="mt-3 text-sm text-gray-500">
           {filtered.length} record{filtered.length !== 1 ? 's' : ''}
+          {' · '}Due = (Semester Fee + {TUITION_MONTHS} months of tuition) − Received. A minus means overpaid.
         </div>
       </div>
 
@@ -214,12 +224,20 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
                   Total Receivable
                 </th>
                 <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase">Received</th>
+                <th
+                  className="px-3 py-3 text-right text-xs font-medium text-red-700 uppercase bg-red-50/50"
+                  title={`(Semester Fee + ${TUITION_MONTHS} months of tuition) − Received`}
+                >
+                  Due
+                </th>
                 <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase">Closing</th>
                 <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Cum. Due</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filtered.slice(0, 300).map((s) => (
+              {filtered.slice(0, 300).map((s) => {
+                const due = semesterDue(s);
+                return (
                 <tr key={s.id} className="hover:bg-gray-50">
                   <td className="px-3 py-2 font-mono text-xs">{s.student_roll}</td>
                   <td className="px-3 py-2">{s.student_name}</td>
@@ -254,6 +272,9 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
                   <td className="px-3 py-2 text-right text-green-700 whitespace-nowrap">
                     ৳{Number(s.semester_total_received || 0).toLocaleString()}
                   </td>
+                  <td className={`px-3 py-2 text-right font-semibold whitespace-nowrap bg-red-50/30 ${due > 0 ? 'text-red-600' : 'text-gray-700'}`}>
+                    {due === null ? '—' : `৳${due.toLocaleString()}`}
+                  </td>
                   <td className={`px-3 py-2 text-right font-medium whitespace-nowrap ${Number(s.closing_balance) > 0 ? 'text-red-600' : 'text-gray-700'}`}>
                     ৳{Number(s.closing_balance || 0).toLocaleString()}
                   </td>
@@ -261,10 +282,11 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
                     ৳{Number(s.cumulative_due_after_semester || 0).toLocaleString()}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={5 + RECEIVABLE_COLUMNS.length + 4} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={5 + RECEIVABLE_COLUMNS.length + 5} className="px-6 py-12 text-center text-gray-500">
                     No records match the current filters.
                   </td>
                 </tr>
