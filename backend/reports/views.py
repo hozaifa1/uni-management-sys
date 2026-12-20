@@ -178,6 +178,10 @@ class PaymentReportViewSet(viewsets.ViewSet):
             payment_filter(request.query_params),
         ).order_by('payment_date', 'id'))
 
+        # The fees set for each semester, or the student's own fees when a
+        # semester has no Dues record. The Fees page follows the same rule.
+        set_fees = {s.semester: s for s in student.semester_summaries.all()}
+
         return Response({
             'report_type': 'student_ledger',
             'filters': request.query_params.dict(),
@@ -202,6 +206,9 @@ class PaymentReportViewSet(viewsets.ViewSet):
                     'fee_type': p.fee_type,
                     'fee_type_display': p.get_fee_type_display() or 'Not set',
                     'semester': p.semester,
+                    'semester_fee': float(set_fees.get(p.semester, student).semester_fee),
+                    'monthly_tuition_fee': float(
+                        set_fees.get(p.semester, student).monthly_tuition_fee),
                     'payment_method_display': p.get_payment_method_display(),
                     'transaction_id': p.transaction_id,
                     'amount_paid': float(p.amount_paid),

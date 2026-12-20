@@ -5,7 +5,7 @@ from rest_framework.test import APITestCase
 
 from academics.models import Attendance, Exam, Result, Subject
 from accounts.models import Student
-from payments.models import Payment
+from payments.models import Payment, SemesterSummary
 
 User = get_user_model()
 
@@ -87,6 +87,19 @@ class PaymentReportTests(ReportTestCase):
             ['2026-01-10', '2026-02-10', '2026-03-10'],
         )
         self.assertEqual(data['totals']['amount_paid'], 1500)
+
+    def test_ledger_shows_the_fees_set_for_each_semester(self):
+        Student.objects.filter(pk=self.alice.pk).update(semester_fee=4000, monthly_tuition_fee=900)
+        SemesterSummary.objects.create(
+            student=self.alice, semester='1st Sem', semester_fee=6000, monthly_tuition_fee=1000)
+        Payment.objects.filter(student=self.alice, fee_type='tuition').update(semester='1st Sem')
+
+        data = self.get('payments/student_ledger', student=self.alice.id)
+
+        self.assertEqual(
+            [(p['semester_fee'], p['monthly_tuition_fee']) for p in data['payments']],
+            [(6000, 1000), (4000, 900), (4000, 900)],
+        )
 
     def test_ledger_filters_by_date_range_inclusively(self):
         data = self.get(

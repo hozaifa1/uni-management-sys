@@ -10,7 +10,23 @@ import {
   reportFileName,
 } from '../../utils/reportExport';
 
-const HEAD = ['Date', 'Fee Type', 'Semester', 'Method', 'Transaction ID', 'Paid', 'Discount', 'Late Fine'];
+const received = (entry) => entry.amount_paid - entry.discount_amount;
+
+// Same order as the Fees table, then the details only this report has.
+// `total` marks the columns that add up.
+const COLUMNS = [
+  { head: 'Semester Fee', cell: (p, amount) => (p.semester_fee ? amount(p.semester_fee) : '-') },
+  { head: 'Monthly Tuition Fee', cell: (p, amount) => (p.monthly_tuition_fee ? amount(p.monthly_tuition_fee) : '-') },
+  { head: 'Received Date', cell: (p) => formatDate(p.payment_date) },
+  { head: 'Amount Received', cell: (p, amount) => amount(received(p)), total: received },
+  { head: 'Type', cell: (p) => p.fee_type_display },
+  { head: 'Method', cell: (p) => p.payment_method_display },
+  { head: 'Semester', cell: (p) => p.semester || '-' },
+  { head: 'Transaction ID', cell: (p) => p.transaction_id || '-' },
+  { head: 'Discount', cell: (p, amount) => amount(p.discount_amount), total: (t) => t.discount_amount },
+  { head: 'Late Fine', cell: (p, amount) => amount(p.late_fine), total: (t) => t.late_fine },
+];
+const HEAD = COLUMNS.map(({ head }) => head);
 
 /** Date-by-date payments of one student, for the filters in `params`. */
 const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
@@ -43,29 +59,19 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
     };
   }, [params, refreshKey]);
 
-  const toRow = (payment, amount) => [
-    formatDate(payment.payment_date),
-    payment.fee_type_display,
-    payment.semester || '-',
-    payment.payment_method_display,
-    payment.transaction_id || '-',
-    amount(payment.amount_paid),
-    amount(payment.discount_amount),
-    amount(payment.late_fine),
-  ];
+  const toRow = (payment, amount) => COLUMNS.map(({ cell }) => cell(payment, amount));
 
-  const totalsRow = (amount) => [
-    'Total', '', '', '', '',
-    amount(ledger.totals.amount_paid),
-    amount(ledger.totals.discount_amount),
-    amount(ledger.totals.late_fine),
-  ];
+  const totalsRow = (amount) =>
+    COLUMNS.map(({ total }, index) => {
+      if (total) return amount(total(ledger.totals));
+      return index === 0 ? 'Total' : '';
+    });
 
   const fileName = () => reportFileName('student_fees', ledger.student.student_id);
 
   const exportPdf = () => {
     const { student, payments, totals } = ledger;
-    let paid = 0;
+    let receivedSoFar = 0;
     downloadPdf(fileName(), {
       title: 'Student Fee Report',
       details: [
@@ -74,7 +80,7 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
         `Filters: ${filterSummary}`,
       ],
       stats: [
-        ['Total paid', `Tk ${formatAmount(totals.amount_paid)}`],
+        ['Amount received', `Tk ${formatAmount(received(totals))}`],
         ['Discount', `Tk ${formatAmount(totals.discount_amount)}`],
         ['Late fine', `Tk ${formatAmount(totals.late_fine)}`],
         ['Fee Records', totals.payment_count],
@@ -82,10 +88,11 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
       sections: [
         {
           title: 'Fees by date (Tk)',
-          head: [...HEAD, 'Paid So Far'],
+          fontSize: 7,
+          head: [...HEAD, 'Received So Far'],
           body: payments.map((payment) => {
-            paid += payment.amount_paid;
-            return [...toRow(payment, formatAmount), formatAmount(paid)];
+            receivedSoFar += received(payment);
+            return [...toRow(payment, formatAmount), formatAmount(receivedSoFar)];
           }),
           foot: [...totalsRow(formatAmount), ''],
         },
@@ -154,11 +161,8 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
-                {HEAD.map((heading, index) => (
-                  <th
-                    key={heading}
-                    className={`px-4 py-3 text-xs font-medium text-gray-500 uppercase ${index > 4 ? 'text-right' : 'text-left'}`}
-                  >
+                {HEAD.map((heading) => (
+                  <th key={heading} className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                     {heading}
                   </th>
                 ))}
@@ -168,10 +172,7 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
               {ledger.payments.map((payment) => (
                 <tr key={payment.id} className="hover:bg-gray-50">
                   {toRow(payment, (value) => `৳${formatAmount(value)}`).map((cell, index) => (
-                    <td
-                      key={HEAD[index]}
-                      className={`px-4 py-3 text-sm whitespace-nowrap ${index > 4 ? 'text-right tabular-nums' : ''}`}
-                    >
+                    <td key={HEAD[index]} className="px-4 py-3 text-sm text-center whitespace-nowrap tabular-nums">
                       {cell}
                     </td>
                   ))}
@@ -180,12 +181,9 @@ const StudentPaymentLedger = ({ params, filterSummary, refreshKey }) => {
             </tbody>
             <tfoot className="bg-gray-50 font-semibold">
               <tr>
-                <td className="px-4 py-3 text-sm" colSpan={5}>
-                  Total ({ledger.totals.payment_count} fee records)
-                </td>
-                {totalsRow((value) => `৳${formatAmount(value)}`).slice(5).map((cell, index) => (
-                  <td key={HEAD[index + 5]} className="px-4 py-3 text-sm text-right tabular-nums whitespace-nowrap">
-                    {cell}
+                {totalsRow((value) => `৳${formatAmount(value)}`).map((cell, index) => (
+                  <td key={HEAD[index]} className="px-4 py-3 text-sm text-center whitespace-nowrap tabular-nums">
+                    {index === 0 ? `Total (${ledger.totals.payment_count})` : cell}
                   </td>
                 ))}
               </tr>
