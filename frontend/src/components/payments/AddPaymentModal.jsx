@@ -258,9 +258,9 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [], summaries = [] }) 
             </div>
           )}
 
-          {/* Semester Fee and Tuition Fees */}
+          {/* Semester Fee and Monthly Tuition Fee */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[['semester_fee', 'Semester Fee'], ['tuition', 'Tuition Fees']].map(([name, label]) => (
+            {[['semester_fee', 'Semester Fee'], ['tuition', 'Monthly Tuition Fee']].map(([name, label]) => (
               <div key={name}>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   {label}
