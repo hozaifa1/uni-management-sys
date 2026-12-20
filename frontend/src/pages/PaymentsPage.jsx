@@ -1127,8 +1127,8 @@ const PaymentsPage = () => {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Student
                 </th>
-                {[...SET_FEE_COLUMNS.map((c) => c.label), 'Amount Paid'].map((label) => (
-                  <th key={label} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                {SET_FEE_COLUMNS.map(({ key, label }) => (
+                  <th key={key} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     {label}
                   </th>
                 ))}
@@ -1183,15 +1183,12 @@ const PaymentsPage = () => {
                       );
                     })}
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">৳{Number(payment.amount_paid).toLocaleString()}</div>
-                      {payment.discount_amount > 0 && (
-                        <div className="text-xs text-gray-500">Discount: ৳{payment.discount_amount}</div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-semibold text-green-600">
                         ৳{(Number(payment.amount_paid) - Number(payment.discount_amount || 0)).toLocaleString()}
                       </div>
+                      {payment.discount_amount > 0 && (
+                        <div className="text-xs text-gray-500">Discount: ৳{payment.discount_amount}</div>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(payment.payment_date).toLocaleDateString()}
@@ -1271,7 +1268,7 @@ const PaymentsPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={9 + SET_FEE_COLUMNS.length} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={8 + SET_FEE_COLUMNS.length} className="px-6 py-12 text-center text-gray-500">
                     No fees found. Add your first fee to get started!
                   </td>
                 </tr>
@@ -1284,9 +1281,6 @@ const PaymentsPage = () => {
                     Total ({filteredPayments.length})
                   </td>
                   <td colSpan={SET_FEE_COLUMNS.length}></td>
-                  <td className="px-6 py-3 text-sm font-bold text-gray-900 whitespace-nowrap">
-                    ৳{filteredTotals.totalAmount.toLocaleString()}
-                  </td>
                   <td className="px-6 py-3 text-sm font-bold text-green-600">
                     ৳{filteredTotals.totalReceived.toLocaleString()}
                   </td>
