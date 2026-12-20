@@ -1133,10 +1133,10 @@ const PaymentsPage = () => {
                   </th>
                 ))}
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Amount Received
+                  Received Date
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Received Date
+                  Amount Received
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Type
@@ -1182,6 +1182,9 @@ const PaymentsPage = () => {
                         </td>
                       );
                     })}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {new Date(payment.payment_date).toLocaleDateString()}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-semibold text-green-600">
                         ৳{(Number(payment.amount_paid) - Number(payment.discount_amount || 0)).toLocaleString()}
@@ -1189,9 +1192,6 @@ const PaymentsPage = () => {
                       {payment.discount_amount > 0 && (
                         <div className="text-xs text-gray-500">Discount: ৳{payment.discount_amount}</div>
                       )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(payment.payment_date).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full capitalize">
@@ -1280,11 +1280,11 @@ const PaymentsPage = () => {
                   <td className="px-6 py-3 text-sm font-bold text-gray-700">
                     Total ({filteredPayments.length})
                   </td>
-                  <td colSpan={SET_FEE_COLUMNS.length}></td>
+                  <td colSpan={SET_FEE_COLUMNS.length + 1}></td>
                   <td className="px-6 py-3 text-sm font-bold text-green-600">
                     ৳{filteredTotals.totalReceived.toLocaleString()}
                   </td>
-                  <td colSpan="6"></td>
+                  <td colSpan="5"></td>
                 </tr>
               </tfoot>
             )}
