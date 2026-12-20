@@ -36,10 +36,11 @@ const RECEIVABLE_COLUMNS = [
   { key: 'library_deposit', label: 'Library Deposit' },
 ];
 
-// Each fee's amount shows under one of these in the Fees table.
-const AMOUNT_COLUMNS = ['Semester Fee', 'Monthly Tuition Fee', 'Other Fees'];
-const amountColumn = ({ fee_type }) =>
-  ({ semester_fee: 'Semester Fee', tuition: 'Monthly Tuition Fee' })[fee_type] || 'Other Fees';
+// The fees set for the student, shown beside each payment in the Fees table.
+const SET_FEE_COLUMNS = [
+  { key: 'semester_fee', label: 'Semester Fee' },
+  { key: 'monthly_tuition_fee', label: 'Monthly Tuition Fee' },
+];
 
 const TUITION_MONTHS = 6;
 
@@ -407,6 +408,15 @@ const PaymentsPage = () => {
       toast.error('Failed to refresh dues data');
     }
   }, []);
+
+  // The fees set for the payment's semester, or the student's own fees when
+  // that semester has no Dues record.
+  const setFeesFor = useMemo(() => {
+    const bySemester = new Map(summaries.map((s) => [`${s.student}|${s.semester}`, s]));
+    const byStudent = new Map(students.map((s) => [s.id, s]));
+    return (payment) =>
+      bySemester.get(`${payment.student}|${payment.semester}`) || byStudent.get(payment.student);
+  }, [summaries, students]);
 
   // Derive options that actually have payments
   const availableOptions = useMemo(() => {
@@ -1117,9 +1127,9 @@ const PaymentsPage = () => {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Student
                 </th>
-                {AMOUNT_COLUMNS.map((column) => (
-                  <th key={column} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    {column}
+                {[...SET_FEE_COLUMNS.map((c) => c.label), 'Amount Paid'].map((label) => (
+                  <th key={label} className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    {label}
                   </th>
                 ))}
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -1164,20 +1174,20 @@ const PaymentsPage = () => {
                         </div>
                       </div>
                     </td>
-                    {AMOUNT_COLUMNS.map((column) => (
-                      <td key={column} className="px-6 py-4 whitespace-nowrap">
-                        {amountColumn(payment) === column ? (
-                          <>
-                            <div className="text-sm font-medium text-gray-900">৳{Number(payment.amount_paid).toLocaleString()}</div>
-                            {payment.discount_amount > 0 && (
-                              <div className="text-xs text-gray-500">Discount: ৳{payment.discount_amount}</div>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-sm text-gray-400">—</span>
-                        )}
-                      </td>
-                    ))}
+                    {SET_FEE_COLUMNS.map(({ key }) => {
+                      const fee = Number(setFeesFor(payment)?.[key] || 0);
+                      return (
+                        <td key={key} className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {fee ? `৳${fee.toLocaleString()}` : <span className="text-gray-400">—</span>}
+                        </td>
+                      );
+                    })}
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">৳{Number(payment.amount_paid).toLocaleString()}</div>
+                      {payment.discount_amount > 0 && (
+                        <div className="text-xs text-gray-500">Discount: ৳{payment.discount_amount}</div>
+                      )}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-semibold text-green-600">
                         ৳{(Number(payment.amount_paid) - Number(payment.discount_amount || 0)).toLocaleString()}
@@ -1261,7 +1271,7 @@ const PaymentsPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={8 + AMOUNT_COLUMNS.length} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={9 + SET_FEE_COLUMNS.length} className="px-6 py-12 text-center text-gray-500">
                     No fees found. Add your first fee to get started!
                   </td>
                 </tr>
@@ -1273,14 +1283,10 @@ const PaymentsPage = () => {
                   <td className="px-6 py-3 text-sm font-bold text-gray-700">
                     Total ({filteredPayments.length})
                   </td>
-                  {AMOUNT_COLUMNS.map((column) => (
-                    <td key={column} className="px-6 py-3 text-sm font-bold text-gray-900 whitespace-nowrap">
-                      ৳{filteredPayments
-                        .filter((p) => amountColumn(p) === column)
-                        .reduce((sum, p) => sum + Number(p.amount_paid || 0), 0)
-                        .toLocaleString()}
-                    </td>
-                  ))}
+                  <td colSpan={SET_FEE_COLUMNS.length}></td>
+                  <td className="px-6 py-3 text-sm font-bold text-gray-900 whitespace-nowrap">
+                    ৳{filteredTotals.totalAmount.toLocaleString()}
+                  </td>
                   <td className="px-6 py-3 text-sm font-bold text-green-600">
                     ৳{filteredTotals.totalReceived.toLocaleString()}
                   </td>
