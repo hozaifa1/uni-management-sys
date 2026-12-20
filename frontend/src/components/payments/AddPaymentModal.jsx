@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { X, Search, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
-import { FEE_TYPES } from '../../utils/feeTypes';
+import { FEE_TYPES, feeTypeLabel } from '../../utils/feeTypes';
 import Select from '../common/Select';
+
+// These two have their own amount boxes on the form.
+const OTHER_FEE_TYPES = FEE_TYPES.filter(({ value }) => !['semester_fee', 'tuition'].includes(value));
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: 'cash', label: 'Cash' },
@@ -19,6 +22,8 @@ const REGULARITY_OPTIONS = [
 const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
   const [formData, setFormData] = useState({
     student: '',
+    semester_fee: '',
+    tuition: '',
     fee_type: '',
     amount_paid: '',
     discount_amount: '0',
@@ -66,27 +71,35 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
            username.includes(searchLower);
   });
 
-  const calculateFinalAmount = () => {
-    const amount = parseFloat(formData.amount_paid) || 0;
-    const discount = parseFloat(formData.discount_amount) || 0;
-    return Math.max(amount - discount, 0);
-  };
+  // One entry per fee with an amount, so reports by fee type stay correct.
+  const entries = [
+    { fee_type: 'semester_fee', amount_paid: Number(formData.semester_fee) || 0 },
+    { fee_type: 'tuition', amount_paid: Number(formData.tuition) || 0 },
+    { fee_type: formData.fee_type || null, amount_paid: Number(formData.amount_paid) || 0 },
+  ].filter((entry) => entry.amount_paid !== 0);
+  const totalAmount = entries.reduce((sum, entry) => sum + entry.amount_paid, 0);
+  const discount = Number(formData.discount_amount) || 0;
+  const finalAmount = Math.max(totalAmount - discount, 0);
 
   const validateForm = () => {
     const errors = [];
     if (!formData.student) errors.push('Please select a student');
-    if (!formData.amount_paid || parseFloat(formData.amount_paid) <= 0) {
-      errors.push('Amount must be greater than 0');
+    if (entries.some((entry) => entry.amount_paid < 0)) {
+      errors.push('Amounts must be greater than 0');
+    }
+    if (formData.fee_type && !Number(formData.amount_paid)) {
+      errors.push(`Enter the amount for ${feeTypeLabel(formData.fee_type)}`);
+    } else if (entries.length === 0) {
+      errors.push('Enter at least one fee amount');
     }
     if (!formData.payment_date) errors.push('Payment date is required');
     if (!formData.payment_method) errors.push('Payment method is required');
     
-    const discount = parseFloat(formData.discount_amount) || 0;
-    const amount = parseFloat(formData.amount_paid) || 0;
-    if (discount > amount) {
-      errors.push('Discount cannot exceed the amount paid');
+    if (discount < 0) errors.push('Discount cannot be negative');
+    if (discount > totalAmount) {
+      errors.push('Discount cannot exceed the total amount');
     }
-    
+
     return errors;
   };
 
@@ -102,26 +115,32 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
     setLoading(true);
 
     try {
-      const payload = {
-        student: formData.student,
-        amount_paid: formData.amount_paid,
-        discount_amount: formData.discount_amount || 0,
-        late_fine: formData.late_fine || 0,
-        semester: formData.semester || null,
-        payment_date: formData.payment_date,
-        payment_method: formData.payment_method,
-        payment_regularity: formData.payment_regularity || 'regular',
-        fee_type: formData.fee_type || null,
-        transaction_id: formData.transaction_id || null,
-        remarks: formData.remarks || null,
-      };
+      let discountLeft = discount;
+      const payload = entries.map((entry, index) => {
+        const entryDiscount = Math.min(discountLeft, entry.amount_paid);
+        discountLeft -= entryDiscount;
+        return {
+          ...entry,
+          student: formData.student,
+          discount_amount: entryDiscount,
+          late_fine: index === 0 ? formData.late_fine || 0 : 0,
+          semester: formData.semester || null,
+          payment_date: formData.payment_date,
+          payment_method: formData.payment_method,
+          payment_regularity: formData.payment_regularity || 'regular',
+          transaction_id: formData.transaction_id || null,
+          remarks: formData.remarks || null,
+        };
+      });
 
       await api.post('/payments/payments/', payload);
-      toast.success('Fee added successfully!');
+      toast.success(entries.length > 1 ? `${entries.length} fees added successfully!` : 'Fee added successfully!');
       onSuccess();
     } catch (error) {
       console.error('Error adding payment:', error);
-      const errorData = error.response?.data;
+      // A list of entries gets a list of errors back, one per entry.
+      const data = error.response?.data;
+      const errorData = Array.isArray(data) ? Object.assign({}, ...data) : data;
       if (errorData && typeof errorData === 'object') {
         Object.entries(errorData).forEach(([field, messages]) => {
           const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -228,11 +247,35 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
             </div>
           )}
 
-          {/* Fee Type and Regularity */}
+          {/* Semester Fee and Tuition Fees */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[['semester_fee', 'Semester Fee'], ['tuition', 'Tuition Fees']].map(([name, label]) => (
+              <div key={name}>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {label}
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">৳</span>
+                  <input
+                    type="number"
+                    name={name}
+                    value={formData[name]}
+                    onChange={handleChange}
+                    min="0"
+                    step="1"
+                    className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Any other fee */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Fee Type
+                Other Fee Type
               </label>
               <Select
                 name="fee_type"
@@ -241,10 +284,47 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="">Select Fee Type</option>
-                {FEE_TYPES.map((type) => (
+                {OTHER_FEE_TYPES.map((type) => (
                   <option key={type.value} value={type.value}>
                     {type.label}
                   </option>
+                ))}
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Other Fee Amount
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">৳</span>
+                <input
+                  type="number"
+                  name="amount_paid"
+                  value={formData.amount_paid}
+                  onChange={handleChange}
+                  min="0"
+                  step="1"
+                  className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="0"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Semester and Regularity */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
+              <Select
+                name="semester"
+                value={formData.semester}
+                onChange={handleChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="">— None —</option>
+                {['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'].map(s => (
+                  <option key={s} value={s}>{s}</option>
                 ))}
               </Select>
             </div>
@@ -268,22 +348,27 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
             </div>
           </div>
 
-          {/* Semester + Late Fine */}
+          {/* Discount and Late Fine */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
-              <Select
-                name="semester"
-                value={formData.semester}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">— None —</option>
-                {['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'].map(s => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </Select>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Discount
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">৳</span>
+                <input
+                  type="number"
+                  name="discount_amount"
+                  value={formData.discount_amount}
+                  onChange={handleChange}
+                  min="0"
+                  step="1"
+                  className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="0"
+                />
+              </div>
             </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Late Fine</label>
               <div className="relative">
@@ -301,54 +386,20 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
             </div>
           </div>
 
-          {/* Amount and Discount */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Amount <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">৳</span>
-                <input
-                  type="number"
-                  name="amount_paid"
-                  value={formData.amount_paid}
-                  onChange={handleChange}
-                  min="0"
-                  step="0.01"
-                  required
-                  className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="0.00"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Discount
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">৳</span>
-                <input
-                  type="number"
-                  name="discount_amount"
-                  value={formData.discount_amount}
-                  onChange={handleChange}
-                  min="0"
-                  step="0.01"
-                  className="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="0.00"
-                />
-              </div>
-            </div>
-          </div>
-
           {/* Final Amount Display */}
           <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium text-green-800">Final Amount (After Discount):</span>
-              <span className="text-xl font-bold text-green-600">৳{calculateFinalAmount().toLocaleString()}</span>
+              <span className="text-xl font-bold text-green-600">৳{finalAmount.toLocaleString()}</span>
             </div>
+            {entries.length > 1 && (
+              <p className="mt-2 text-xs text-green-800">
+                Saved as {entries.length} entries:{' '}
+                {entries.map((e) => `${feeTypeLabel(e.fee_type, 'Other fee')} ৳${e.amount_paid.toLocaleString()}`).join(', ')}.
+                {discount > 0 && ' The discount comes off them in this order.'}
+                {Number(formData.late_fine) > 0 && ' The late fine goes on the first one.'}
+              </p>
+            )}
           </div>
 
           {/* Payment Date and Method */}

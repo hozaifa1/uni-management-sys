@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from django_filters.rest_framework import DjangoFilterBackend
+from django.db import transaction
 from django.db.models import Count, Sum
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
@@ -55,6 +56,16 @@ class PaymentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
         if self.action == 'retrieve':
             return PaymentDetailSerializer
         return PaymentSerializer
+
+    def create(self, request, *args, **kwargs):
+        """Add one payment, or a list of payments that all save or all fail."""
+        if not isinstance(request.data, list):
+            return super().create(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data, many=True, allow_empty=False)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=['get'])
     def statistics(self, request):
