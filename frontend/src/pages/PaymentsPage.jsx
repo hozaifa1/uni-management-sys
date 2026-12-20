@@ -42,7 +42,7 @@ const TUITION_MONTHS = 6;
 // means overpaid. Null when the record has no fees set, so nothing to work out.
 const semesterDue = (s) => {
   const fees = Number(s.semester_fee || 0) + TUITION_MONTHS * Number(s.monthly_tuition_fee || 0);
-  return fees ? fees - Number(s.semester_total_received || 0) : null;
+  return fees ? fees - Number(s.received_to_date || 0) : null;
 };
 
 const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
@@ -270,7 +270,7 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
                     </div>
                   </td>
                   <td className="px-3 py-2 text-right text-green-700 whitespace-nowrap">
-                    ৳{Number(s.semester_total_received || 0).toLocaleString()}
+                    ৳{Number(s.received_to_date || 0).toLocaleString()}
                   </td>
                   <td className={`px-3 py-2 text-right font-semibold whitespace-nowrap bg-red-50/30 ${due > 0 ? 'text-red-600' : 'text-gray-700'}`}>
                     {due === null ? '—' : `৳${due.toLocaleString()}`}
@@ -642,6 +642,7 @@ const PaymentsPage = () => {
       await api.delete(`/payments/payments/${deleteConfirm.id}/`);
       toast.success('Fee deleted successfully');
       fetchPayments();
+      fetchSummaries();
     } catch (error) {
       console.error('Error deleting payment:', error);
       toast.error('Failed to delete fee');
@@ -651,6 +652,7 @@ const PaymentsPage = () => {
   const handleAddSuccess = () => {
     setShowAddModal(false);
     fetchPayments();
+    fetchSummaries();
   };
 
   const exportToCSV = () => {
@@ -1305,6 +1307,7 @@ const PaymentsPage = () => {
           onClose={() => setShowAddModal(false)}
           onSuccess={handleAddSuccess}
           students={students}
+          summaries={summaries}
         />
       )}
 
@@ -1324,6 +1327,7 @@ const PaymentsPage = () => {
           onSuccess={() => {
             setEditingPayment(null);
             fetchPayments();
+            fetchSummaries();
           }}
         />
       )}

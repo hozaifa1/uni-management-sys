@@ -6,7 +6,8 @@ import { FEE_TYPES, feeTypeLabel } from '../../utils/feeTypes';
 import Select from '../common/Select';
 
 // These two have their own amount boxes on the form.
-const OTHER_FEE_TYPES = FEE_TYPES.filter(({ value }) => !['semester_fee', 'tuition'].includes(value));
+const DUES_FEE_TYPES = ['semester_fee', 'tuition'];
+const OTHER_FEE_TYPES = FEE_TYPES.filter(({ value }) => !DUES_FEE_TYPES.includes(value));
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: 'cash', label: 'Cash' },
@@ -19,7 +20,7 @@ const REGULARITY_OPTIONS = [
   { value: 'irregular', label: 'Irregular' },
 ];
 
-const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
+const AddPaymentModal = ({ onClose, onSuccess, students = [], summaries = [] }) => {
   const [formData, setFormData] = useState({
     student: '',
     semester_fee: '',
@@ -81,6 +82,12 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
   const discount = Number(formData.discount_amount) || 0;
   const finalAmount = Math.max(totalAmount - discount, 0);
 
+  // Semester and tuition fees go to the Received figure of a Dues record.
+  const countsTowardDues = (entry) => DUES_FEE_TYPES.includes(entry.fee_type);
+  const hasDuesFee = entries.some(countsTowardDues);
+  const noDuesRecord = hasDuesFee && formData.student && formData.semester &&
+    !summaries.some((s) => s.student === formData.student && s.semester === formData.semester);
+
   const validateForm = () => {
     const errors = [];
     if (!formData.student) errors.push('Please select a student');
@@ -91,6 +98,9 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
       errors.push(`Enter the amount for ${feeTypeLabel(formData.fee_type)}`);
     } else if (entries.length === 0) {
       errors.push('Enter at least one fee amount');
+    }
+    if (hasDuesFee && !formData.semester) {
+      errors.push('Select the semester this fee is for');
     }
     if (!formData.payment_date) errors.push('Payment date is required');
     if (!formData.payment_method) errors.push('Payment method is required');
@@ -121,6 +131,7 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
         discountLeft -= entryDiscount;
         return {
           ...entry,
+          counts_toward_dues: countsTowardDues(entry),
           student: formData.student,
           discount_amount: entryDiscount,
           late_fine: index === 0 ? formData.late_fine || 0 : 0,
@@ -315,7 +326,9 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
           {/* Semester and Regularity */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Semester {hasDuesFee && <span className="text-red-500">*</span>}
+              </label>
               <Select
                 name="semester"
                 value={formData.semester}
@@ -327,6 +340,11 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [] }) => {
                   <option key={s} value={s}>{s}</option>
                 ))}
               </Select>
+              {noDuesRecord && (
+                <p className="mt-1 text-xs text-amber-700">
+                  This student has no {formData.semester} record in Dues & Receivables, so this fee will not show there.
+                </p>
+              )}
             </div>
 
             <div>

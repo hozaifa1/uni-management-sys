@@ -191,7 +191,7 @@ const StudentDashboard = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
                     <div className="text-xs text-green-700">Received this Sem</div>
-                    <div className="text-lg font-bold text-green-700">৳{Number(latest.semester_total_received || 0).toLocaleString()}</div>
+                    <div className="text-lg font-bold text-green-700">৳{Number(latest.received_to_date || 0).toLocaleString()}</div>
                   </div>
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
                     <div className="text-xs text-amber-700">Closing Balance</div>

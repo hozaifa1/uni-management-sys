@@ -6,7 +6,7 @@ from rest_framework.test import APITestCase
 
 from accounts.models import Student, User
 
-from .models import Expense, ExpenseCategory, Payment
+from .models import Expense, ExpenseCategory, Payment, SemesterSummary
 from .serializers import ExpenseSerializer
 
 migration = import_module('payments.migrations.0012_more_expense_categories')
@@ -86,3 +86,49 @@ class AddSeveralFeesTests(APITestCase):
     def test_single_entry_still_works(self):
         response = self.client.post(self.url, self.entry('lab_fee', 100), format='json')
         self.assertEqual(response.status_code, 201)
+
+
+class ReceivedToDateTests(APITestCase):
+    def setUp(self):
+        user = User.objects.create_user('S-1', role='STUDENT')
+        self.student = Student.objects.create(user=user, student_id='S-1')
+        for semester in ('1st Sem', '2nd Sem'):
+            SemesterSummary.objects.create(
+                student=self.student, semester=semester, semester_total_received=9000)
+        self.client.force_authenticate(User.objects.create_user('boss', role='ADMIN'))
+
+    def add(self, **changes):
+        return Payment.objects.create(**{
+            'student': self.student, 'semester': '1st Sem', 'fee_type': 'tuition',
+            'amount_paid': 1000, 'payment_date': '2026-12-20', 'counts_toward_dues': True,
+            **changes})
+
+    def received(self):
+        rows = self.client.get('/api/payments/semester-summaries/').data['results']
+        return {row['semester']: row['received_to_date'] for row in rows}
+
+    def test_new_fees_are_added_to_their_semester(self):
+        self.add()
+        self.add(fee_type='semester_fee', amount_paid=2000, discount_amount=500)
+        self.assertEqual(self.received(), {'1st Sem': 11500, '2nd Sem': 9000})
+
+    def test_imported_and_other_fees_are_left_out(self):
+        self.add(counts_toward_dues=False)
+        self.add(fee_type='nu_exam_fee')
+        self.assertEqual(self.received()['1st Sem'], 9000)
+
+    def test_edit_and_delete_correct_the_total(self):
+        url = f'/api/payments/payments/{self.add().pk}/'
+        self.client.patch(url, {'amount_paid': 400, 'semester': '2nd Sem'}, format='json')
+        self.assertEqual(self.received(), {'1st Sem': 9000, '2nd Sem': 9400})
+        self.client.delete(url)
+        self.assertEqual(self.received()['2nd Sem'], 9000)
+
+    def test_fees_added_through_the_api_count_only_when_asked(self):
+        entry = {'student': self.student.pk, 'semester': '1st Sem', 'fee_type': 'tuition',
+                 'amount_paid': 100, 'payment_date': '2026-12-20'}
+        self.client.post('/api/payments/payments/', entry, format='json')
+        self.assertEqual(self.received()['1st Sem'], 9000)
+        self.client.post(
+            '/api/payments/payments/', [{**entry, 'counts_toward_dues': True}], format='json')
+        self.assertEqual(self.received()['1st Sem'], 9100)

@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, F, OuterRef, Subquery, Sum
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -319,7 +319,19 @@ class SemesterSummaryViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     Sourced from Excel ledger originally; admins can edit receivable fees.
     """
 
-    queryset = SemesterSummary.objects.select_related('student', 'student__user').all()
+    # Worked out on read, so editing or deleting a fee corrects the total.
+    queryset = SemesterSummary.objects.select_related('student', 'student__user').annotate(
+        newly_received=Subquery(
+            Payment.objects.filter(
+                student=OuterRef('student'),
+                semester=OuterRef('semester'),
+                fee_type__in=('semester_fee', 'tuition'),
+                counts_toward_dues=True,
+            ).order_by().values('student').annotate(
+                total=Sum(F('amount_paid') - F('discount_amount')),
+            ).values('total'),
+        ),
+    )
     serializer_class = SemesterSummarySerializer
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR,)

@@ -110,6 +110,13 @@ class Payment(models.Model):
         help_text='Per-slot late payment fine',
     )
 
+    # Off for imported payments: the imported semester totals already hold them.
+    counts_toward_dues = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text='Add this payment to the received total of its semester',
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

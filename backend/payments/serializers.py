@@ -33,7 +33,7 @@ class PaymentSerializer(serializers.ModelSerializer):
             'id', 'student', 'student_name', 'student_id',
             'fee_type', 'amount_paid', 'payment_date', 'payment_method',
             'transaction_id', 'discount_amount', 'net_amount',
-            'payment_regularity', 'semester', 'late_fine',
+            'payment_regularity', 'semester', 'late_fine', 'counts_toward_dues',
             'remarks', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
@@ -217,6 +217,7 @@ class SemesterSummarySerializer(serializers.ModelSerializer):
 
     student_roll = serializers.CharField(source='student.roll_number', read_only=True)
     student_name = serializers.CharField(source='student.full_name', read_only=True)
+    received_to_date = serializers.SerializerMethodField()
 
     class Meta:
         model = SemesterSummary
@@ -224,7 +225,8 @@ class SemesterSummarySerializer(serializers.ModelSerializer):
             'id', 'student', 'student_roll', 'student_name',
             'semester', 'program', 'intake_batch',
             'total_program_fee', 'semester_fee', 'monthly_tuition_fee', 'fee_waiver',
-            'opening_balance', 'semester_total_received', 'closing_balance',
+            'opening_balance', 'semester_total_received', 'received_to_date',
+            'closing_balance',
             'cumulative_received_after_semester', 'cumulative_due_after_semester',
             'receivable_at_mt_exam', 'total_receivable_end_of_semester',
             'total_payable_at_form_fillup',
@@ -234,6 +236,10 @@ class SemesterSummarySerializer(serializers.ModelSerializer):
             'classes_present', 'classes_absent', 'percent_absent',
             'absence_fine', 'late_payment_fine_total', 'remarks',
         ]
+
+    def get_received_to_date(self, obj):
+        """The stored total plus fees added since (annotated by the viewset)."""
+        return obj.semester_total_received + (getattr(obj, 'newly_received', None) or 0)
 
 
 class AdmissionRecordSerializer(serializers.ModelSerializer):
