@@ -9,8 +9,15 @@ import {
   formatDate,
   reportFileName,
 } from '../../utils/reportExport';
+import { semesterDue } from '../../utils/dues';
 
 const received = (entry) => entry.amount_paid - entry.discount_amount;
+
+// What is still due for the payment's semester; blank without a Dues record.
+const dueCell = (p, amount) => {
+  const due = p.received_to_date === null ? null : semesterDue(p);
+  return due === null ? '-' : amount(due);
+};
 
 // Same order as the Fees table, then the details only this report has.
 // `total` marks the columns that add up.
@@ -21,6 +28,7 @@ const COLUMNS = [
   { head: 'Amount Received', cell: (p, amount) => amount(received(p)), total: received },
   { head: 'Type', cell: (p) => p.fee_type_display },
   { head: 'Method', cell: (p) => p.payment_method_display },
+  { head: 'Due', cell: dueCell },
   { head: 'Semester', cell: (p) => p.semester || '-' },
   { head: 'Transaction ID', cell: (p) => p.transaction_id || '-' },
   { head: 'Discount', cell: (p, amount) => amount(p.discount_amount), total: (t) => t.discount_amount },

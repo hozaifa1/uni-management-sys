@@ -377,6 +377,24 @@ class Expense(models.Model):
         return f"{label} - {self.amount} on {self.expense_date}"
 
 
+class SemesterSummaryQuerySet(models.QuerySet):
+    def with_new_fees(self):
+        """
+        Add `newly_received`: fees entered since the import, per semester.
+        Worked out on read, so editing or deleting a fee corrects the total.
+        """
+        return self.annotate(newly_received=models.Subquery(
+            Payment.objects.filter(
+                student=models.OuterRef('student'),
+                semester=models.OuterRef('semester'),
+                fee_type__in=('semester_fee', 'tuition'),
+                counts_toward_dues=True,
+            ).order_by().values('student').annotate(
+                total=models.Sum(models.F('amount_paid') - models.F('discount_amount')),
+            ).values('total'),
+        ))
+
+
 class SemesterSummary(models.Model):
     """
     Per-student-per-semester financial + attendance summary.
@@ -434,6 +452,8 @@ class SemesterSummary(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = SemesterSummaryQuerySet.as_manager()
+
     class Meta:
         ordering = ['student', 'semester']
         verbose_name = 'Semester Summary'
@@ -450,6 +470,11 @@ class SemesterSummary(models.Model):
 
     def __str__(self) -> str:
         return f"{self.student.roll_number or self.student.student_id} - {self.semester}"
+
+    @property
+    def received_to_date(self):
+        """The stored total plus new fees, when loaded using with_new_fees()."""
+        return self.semester_total_received + (getattr(self, 'newly_received', None) or 0)
 
 
 class AdmissionRecord(models.Model):

@@ -4,6 +4,7 @@ import api from '../services/api';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
 import { compareBars, moneyTrends } from '../utils/trends';
 import { FEE_TYPES, feeTypeLabel } from '../utils/feeTypes';
+import { TUITION_MONTHS, semesterDue } from '../utils/dues';
 import toast from 'react-hot-toast';
 import AddPaymentModal from '../components/payments/AddPaymentModal';
 import EditPaymentModal from '../components/payments/EditPaymentModal';
@@ -41,15 +42,6 @@ const SET_FEE_COLUMNS = [
   { key: 'semester_fee', label: 'Semester Fee' },
   { key: 'monthly_tuition_fee', label: 'Monthly Tuition Fee' },
 ];
-
-const TUITION_MONTHS = 6;
-
-// Semester fee plus the semester's tuition, less what was received. Negative
-// means overpaid. Null when the record has no fees set, so nothing to work out.
-const semesterDue = (s) => {
-  const fees = Number(s.semester_fee || 0) + TUITION_MONTHS * Number(s.monthly_tuition_fee || 0);
-  return fees ? fees - Number(s.received_to_date || 0) : null;
-};
 
 const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
   const [search, setSearch] = useState('');

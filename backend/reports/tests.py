@@ -91,8 +91,10 @@ class PaymentReportTests(ReportTestCase):
     def test_ledger_shows_the_fees_set_for_each_semester(self):
         Student.objects.filter(pk=self.alice.pk).update(semester_fee=4000, monthly_tuition_fee=900)
         SemesterSummary.objects.create(
-            student=self.alice, semester='1st Sem', semester_fee=6000, monthly_tuition_fee=1000)
-        Payment.objects.filter(student=self.alice, fee_type='tuition').update(semester='1st Sem')
+            student=self.alice, semester='1st Sem', semester_fee=6000, monthly_tuition_fee=1000,
+            semester_total_received=9000)
+        Payment.objects.filter(student=self.alice, fee_type='tuition').update(
+            semester='1st Sem', counts_toward_dues=True)
 
         data = self.get('payments/student_ledger', student=self.alice.id)
 
@@ -100,6 +102,8 @@ class PaymentReportTests(ReportTestCase):
             [(p['semester_fee'], p['monthly_tuition_fee']) for p in data['payments']],
             [(6000, 1000), (4000, 900), (4000, 900)],
         )
+        self.assertEqual(
+            [p['received_to_date'] for p in data['payments']], [10000, None, None])
 
     def test_ledger_filters_by_date_range_inclusively(self):
         data = self.get(

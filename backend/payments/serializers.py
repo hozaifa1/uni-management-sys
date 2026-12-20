@@ -238,8 +238,7 @@ class SemesterSummarySerializer(serializers.ModelSerializer):
         ]
 
     def get_received_to_date(self, obj):
-        """The stored total plus fees added since (annotated by the viewset)."""
-        return obj.semester_total_received + (getattr(obj, 'newly_received', None) or 0)
+        return obj.received_to_date
 
 
 class AdmissionRecordSerializer(serializers.ModelSerializer):
