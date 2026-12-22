@@ -13,6 +13,7 @@ import EditStudentModal from '../components/students/EditStudentModal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import Select from '../components/common/Select';
+import { INTAKE_OPTIONS } from '../utils/intakes';
 
 const COURSE_OPTIONS = [
   { value: 'BBA', label: 'BBA' },
@@ -20,12 +21,6 @@ const COURSE_OPTIONS = [
   { value: 'CSE', label: 'CSE' },
   { value: 'THM', label: 'THM' },
 ];
-const INTAKE_OPTIONS = {
-  BBA: ['15th', '16th', '17th', '18th', '19th', '20th'],
-  MBA: ['9th', '10th'],
-  CSE: ['1st', '2nd'],
-  THM: ['1st'],
-};
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
 const StudentsPage = () => {

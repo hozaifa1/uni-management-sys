@@ -20,6 +20,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { canCorrectMarks } from '../utils/roles';
 import Select from '../components/common/Select';
+import { withNewIntakes } from '../utils/intakes';
 
 const ALL_SEMESTERS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
@@ -117,7 +118,7 @@ const AttendancePage = () => {
     const uniqueIntakes = [...new Set(
       allStudents.filter(s => s.course === selectedCourse).map(s => s.intake).filter(Boolean)
     )];
-    return uniqueIntakes.sort();
+    return withNewIntakes(uniqueIntakes, selectedCourse);
   }, [allStudents, selectedCourse]);
 
   useEffect(() => {

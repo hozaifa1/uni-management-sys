@@ -11,6 +11,7 @@ import AddResultModal from '../components/academics/AddResultModal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import Select from '../components/common/Select';
+import { withNewIntakes } from '../utils/intakes';
 
 const ResultsPage = () => {
   const { user } = useAuth();
@@ -287,7 +288,7 @@ const ResultsPage = () => {
     return {
       students: filteredStudents,
       semesters: availableSemesters,
-      intakes: availableIntakes,
+      intakes: withNewIntakes(availableIntakes, selectedCourse),
       subjects: filteredSubjects,
       examTypes: availableExamTypes,
     };

@@ -15,6 +15,7 @@ import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { canEditRecords } from '../utils/roles';
 import Select from '../components/common/Select';
+import { withNewIntakes } from '../utils/intakes';
 
 const ALL_SEMESTERS = ['1st Sem','2nd Sem','3rd Sem','4th Sem','5th Sem','6th Sem','7th Sem','8th Sem'];
 const COURSE_OPTIONS = ['BBA', 'MBA', 'CSE', 'THM'];
@@ -77,7 +78,7 @@ const DuesPanel = ({ summaries, students, canEdit, onRefresh }) => {
       if (courseFilter && s.program !== courseFilter) continue;
       if (s.intake_batch) set.add(s.intake_batch);
     }
-    return [...set].sort();
+    return withNewIntakes([...set], courseFilter);
   }, [enriched, courseFilter]);
 
   const filtered = useMemo(() => {
@@ -487,7 +488,7 @@ const PaymentsPage = () => {
 
     return {
       students: filteredStudents,
-      intakes: availableIntakes,
+      intakes: withNewIntakes(availableIntakes, selectedCourse),
       semesters: availableSemesters,
       exams: filteredExams,
     };

@@ -3,6 +3,7 @@ import { Download, FileText, Mail, RotateCcw, MessageCircle, Users, ChevronDown,
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import Select from '../common/Select';
+import { withNewIntakes } from '../../utils/intakes';
 
 const EXAM_TYPE_OPTIONS = [
   { value: 'incourse_1st', label: '1st Incourse' },
@@ -134,7 +135,7 @@ const ReportCardViewer = () => {
     
     return {
       students: filteredStudents,
-      intakes: availableIntakes,
+      intakes: withNewIntakes(availableIntakes, selectedCourse),
       semesters: availableSemesters,
       sessions: availableSessions,
       examTypes: availableExamTypes

@@ -3,6 +3,7 @@ import { X, Upload, User, ChevronDown, ChevronUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import Select from '../common/Select';
+import { INTAKE_OPTIONS } from '../../utils/intakes';
 
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
@@ -26,12 +27,6 @@ const COURSE_OPTIONS = [
   { value: 'CSE', label: 'CSE' },
   { value: 'THM', label: 'THM' },
 ];
-const INTAKE_OPTIONS = {
-  BBA: ['15th', '16th', '17th', '18th', '19th', '20th'],
-  MBA: ['9th', '10th'],
-  CSE: ['1st', '2nd'],
-  THM: ['1st'],
-};
 
 const SectionHeader = ({ title, section, required = false, expanded, onToggle }) => (
   <button

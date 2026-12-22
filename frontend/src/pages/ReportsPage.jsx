@@ -14,6 +14,7 @@ import TrendCard, { BarList } from '../components/reports/TrendCard';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
 import { FEE_TYPES, feeTypeLabel as labelOf } from '../utils/feeTypes';
 import { CHART_COLORS, compareBars, moneyTrends } from '../utils/trends';
+import { withNewIntakes } from '../utils/intakes';
 
 // 'exam_fees' covers every exam fee type.
 const PAYMENT_TYPES = [{ value: 'exam_fees', label: 'All Exam Fees' }, ...FEE_TYPES];
@@ -75,11 +76,10 @@ const ReportsPage = () => {
     fetchInitialData();
   }, []);
 
-  // Intakes that actually have students, in numeric order
+  // Intakes that have students, plus newly opened ones, in numeric order
   const intakes = useMemo(() => {
     const matching = students.filter(s => !selectedCourse || s.course === selectedCourse);
-    return [...new Set(matching.map(s => s.intake).filter(Boolean))]
-      .sort((a, b) => parseInt(a) - parseInt(b));
+    return withNewIntakes(matching.map(s => s.intake).filter(Boolean), selectedCourse);
   }, [students, selectedCourse]);
 
   // Students for the chosen course/intake/semester. On the attendance tab the
