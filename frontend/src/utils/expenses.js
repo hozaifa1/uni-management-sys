@@ -24,14 +24,14 @@ export const toRow = (expense, index, amount) => [
 
 export const sumOf = (rows) => rows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
 
-export const expenseTrends = (expenses, unit, currency) =>
+export const expenseTrends = (expenses, unit) =>
   moneyTrends(
     expenses.map((e) => ({ date: e.expense_date, amount: e.amount })),
     unit,
     {
       field: 'amount',
-      amountTitle: `Spent by date (${currency})`,
-      totalTitle: `Total spent so far (${currency})`,
+      amountTitle: 'Spent by date (৳)',
+      totalTitle: 'Total spent so far (৳)',
       color: CHART_COLORS.orange,
     }
   );
@@ -49,7 +49,8 @@ export const categoryTotals = (expenses) => {
   return [...groups.values()].sort((a, b) => b.amount - a.amount);
 };
 
-export const downloadExpensePdf = (expenses, filterSummary, unit) => {
+/** Summary figures and tables only: report PDFs leave the charts on screen. */
+export const downloadExpensePdf = (expenses, filterSummary) => {
   const total = sumOf(expenses);
   const categories = categoryTotals(expenses);
   const months = groupByDate(
@@ -67,7 +68,6 @@ export const downloadExpensePdf = (expenses, filterSummary, unit) => {
       ['Categories', categories.length],
     ],
     sections: [
-      ...expenseTrends(expenses, unit, 'Tk'),
       {
         title: 'Spent by category (Tk)',
         head: ['Category', 'Expenses', 'Amount', 'Share'],

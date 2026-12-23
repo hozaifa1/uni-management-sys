@@ -13,7 +13,7 @@ const ExpenseReport = ({ expenses, status, filterSummary, unit, onUnitChange }) 
   const total = useMemo(() => sumOf(expenses), [expenses]);
 
   const categories = useMemo(() => categoryTotals(expenses), [expenses]);
-  const trends = useMemo(() => expenseTrends(expenses, unit, '৳'), [expenses, unit]);
+  const trends = useMemo(() => expenseTrends(expenses, unit), [expenses, unit]);
   const categoryChart = useMemo(
     () => compareBars(expenses, expenseCategory, { amountOf: (e) => e.amount, color: CHART_COLORS.orange }),
     [expenses]
@@ -95,7 +95,7 @@ const ExpenseReport = ({ expenses, status, filterSummary, unit, onUnitChange }) 
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => downloadExpensePdf(expenses, filterSummary, unit)}
+                onClick={() => downloadExpensePdf(expenses, filterSummary)}
                 className="flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
               >
                 <FileText className="w-4 h-4" /> PDF

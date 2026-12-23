@@ -490,7 +490,7 @@ const ReportsPage = () => {
             <ExportReportButton onClick={exportPaymentReport} />
           )}
           {activeTab === 'expenses' && expensesStatus === 'ready' && listedExpenses.length > 0 && (
-            <ExportReportButton onClick={() => downloadExpensePdf(listedExpenses, filterSummary, unit)} />
+            <ExportReportButton onClick={() => downloadExpensePdf(listedExpenses, filterSummary)} />
           )}
           <div ref={setExportSlot} />
         </div>
