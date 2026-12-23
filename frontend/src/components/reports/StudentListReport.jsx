@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, FileText, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import ExportReportButton from './ExportReportButton';
 import { downloadCsv, downloadPdf, formatDate, reportFileName } from '../../utils/reportExport';
 
 // The first import used this date where the admission sheet had none.
@@ -43,7 +44,7 @@ const compareStudents = (a, b) =>
   rollOf(a).localeCompare(rollOf(b), undefined, { numeric: true });
 
 /** Every student that matches the filters. `status` is loading, ready or error. */
-const StudentListReport = ({ students, status, filterSummary, refreshKey }) => {
+const StudentListReport = ({ students, status, filterSummary, refreshKey, exportSlot }) => {
   const [admissionPhones, setAdmissionPhones] = useState({});
 
   // Imported students have their own number only on the admission record.
@@ -97,6 +98,7 @@ const StudentListReport = ({ students, status, filterSummary, refreshKey }) => {
 
   return (
     <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+      {status === 'ready' && rows.length > 0 && <ExportReportButton onClick={exportPdf} slot={exportSlot} />}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">

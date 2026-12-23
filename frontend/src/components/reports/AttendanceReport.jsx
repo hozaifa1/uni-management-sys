@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import api from '../../services/api';
 import { downloadCsv, downloadPdf, formatDate, reportFileName } from '../../utils/reportExport';
 import { attendanceTrends } from '../../utils/trends';
+import ExportReportButton from './ExportReportButton';
 import TrendCard from './TrendCard';
 
 const rate = (row) => `${row.attendance_rate}%`;
@@ -144,7 +145,7 @@ const Cells = ({ columns, row }) =>
     </td>
   ));
 
-const AttendanceReport = ({ params, filterSummary, refreshKey, onSelectStudent, unit, onUnitChange }) => {
+const AttendanceReport = ({ params, filterSummary, refreshKey, onSelectStudent, unit, onUnitChange, exportSlot }) => {
   const [report, setReport] = useState(null);
   const [history, setHistory] = useState([]);
   const [status, setStatus] = useState('loading');
@@ -393,6 +394,7 @@ const AttendanceReport = ({ params, filterSummary, refreshKey, onSelectStudent, 
 
   return (
     <div className="space-y-6">
+      {report.classes.length > 0 && <ExportReportButton onClick={exportPdf} slot={exportSlot} />}
       <div className={`grid grid-cols-2 gap-4 ${studentSelected ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}>
         {stats.map(([label, value, color]) => (
           <div key={label} className={`p-4 rounded-lg ${color}`}>

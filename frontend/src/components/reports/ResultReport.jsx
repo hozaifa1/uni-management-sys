@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileText } from 'lucide-react';
 import api from '../../services/api';
 import { downloadPdf, formatDate, reportFileName } from '../../utils/reportExport';
 import { gradeChart, resultTrends } from '../../utils/trends';
+import ExportReportButton from './ExportReportButton';
 import TrendCard, { TrendChart } from './TrendCard';
 
 const EXAM_HEAD = ['Exam', 'Type', 'Date', 'Students', 'Avg Marks', 'Pass Rate'];
 
 const oneDecimal = (value) => Math.round(value * 10) / 10;
 
-const ResultReport = ({ params, filterSummary, refreshKey, student, unit, onUnitChange }) => {
+const ResultReport = ({ params, filterSummary, refreshKey, student, unit, onUnitChange, exportSlot }) => {
   const [report, setReport] = useState(null);
   const [status, setStatus] = useState('loading');
 
@@ -107,22 +107,13 @@ const ResultReport = ({ params, filterSummary, refreshKey, student, unit, onUnit
 
   return (
     <div className="space-y-6">
+      {held.length > 0 && <ExportReportButton onClick={exportPdf} slot={exportSlot} />}
       <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-800">
-              Result Summary{student && ` (${student.student_id})`}
-            </h3>
-            <p className="text-sm text-gray-600">{filterSummary}</p>
-          </div>
-          {held.length > 0 && (
-            <button
-              onClick={exportPdf}
-              className="flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-            >
-              <FileText className="w-4 h-4" /> Export Report PDF
-            </button>
-          )}
+        <div className="mb-4">
+          <h3 className="text-lg font-semibold text-gray-800">
+            Result Summary{student && ` (${student.student_id})`}
+          </h3>
+          <p className="text-sm text-gray-600">{filterSummary}</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {stats.map(([label, value]) => (

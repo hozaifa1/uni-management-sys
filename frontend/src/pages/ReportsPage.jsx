@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  BarChart3, DollarSign, TrendingUp, FileText,
+  BarChart3, DollarSign, TrendingUp,
   Calendar, CalendarCheck, Filter, RefreshCw, RotateCcw, Users, Wallet
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -11,6 +11,7 @@ import AttendanceReport from '../components/reports/AttendanceReport';
 import StudentPaymentLedger from '../components/reports/StudentPaymentLedger';
 import ResultReport from '../components/reports/ResultReport';
 import StudentListReport from '../components/reports/StudentListReport';
+import ExportReportButton from '../components/reports/ExportReportButton';
 import ExpenseReport from '../components/reports/ExpenseReport';
 import TrendCard, { BarList } from '../components/reports/TrendCard';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
@@ -62,6 +63,8 @@ const ReportsPage = () => {
   const [expensesStatus, setExpensesStatus] = useState('loading');
   const [refreshKey, setRefreshKey] = useState(0);
   const latestRequest = useRef(0);
+  // Where the other reports put their export button
+  const [exportSlot, setExportSlot] = useState(null);
 
   // Payment Reports Data
   const [semesterWiseData, setSemesterWiseData] = useState([]);
@@ -484,23 +487,12 @@ const ReportsPage = () => {
             <h3 className="font-semibold text-gray-700">Filters</h3>
           </div>
           {activeTab === 'payments' && !loading && dailyData.length > 0 && (
-            <button
-              onClick={exportPaymentReport}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
-            >
-              <FileText className="w-4 h-4" />
-              Export Report PDF
-            </button>
+            <ExportReportButton onClick={exportPaymentReport} />
           )}
           {activeTab === 'expenses' && expensesStatus === 'ready' && listedExpenses.length > 0 && (
-            <button
-              onClick={() => downloadExpensePdf(listedExpenses, filterSummary, unit)}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
-            >
-              <FileText className="w-4 h-4" />
-              Export Report PDF
-            </button>
+            <ExportReportButton onClick={() => downloadExpensePdf(listedExpenses, filterSummary, unit)} />
           )}
+          <div ref={setExportSlot} />
         </div>
         {/* Row 1: Course/Intake/Semester/Student */}
         {activeTab !== 'expenses' && (
@@ -648,6 +640,7 @@ const ReportsPage = () => {
           filterSummary={filterSummary}
           refreshKey={refreshKey}
           onSelectStudent={setSelectedStudent}
+          exportSlot={exportSlot}
           unit={unit}
           onUnitChange={setUnit}
         />
@@ -655,6 +648,7 @@ const ReportsPage = () => {
 
       {activeTab === 'results' && (
         <ResultReport
+          exportSlot={exportSlot}
           params={resultParams}
           filterSummary={filterSummary}
           refreshKey={refreshKey}
@@ -669,6 +663,7 @@ const ReportsPage = () => {
 
       {activeTab === 'students' && (
         <StudentListReport
+          exportSlot={exportSlot}
           students={listedStudents}
           status={studentsStatus}
           filterSummary={filterSummary}
