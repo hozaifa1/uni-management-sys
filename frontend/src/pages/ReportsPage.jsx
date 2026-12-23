@@ -17,7 +17,7 @@ import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/
 import { FEE_TYPES, feeTypeLabel as labelOf } from '../utils/feeTypes';
 import { CHART_COLORS, compareBars, moneyTrends } from '../utils/trends';
 import { withNewIntakes } from '../utils/intakes';
-import { expenseCategory, expensePayee } from '../utils/expenses';
+import { downloadExpensePdf, expenseCategory, expensePayee } from '../utils/expenses';
 import { useAuth } from '../context/AuthContext';
 import { canAddRecords } from '../utils/roles';
 
@@ -486,6 +486,15 @@ const ReportsPage = () => {
           {activeTab === 'payments' && !loading && dailyData.length > 0 && (
             <button
               onClick={exportPaymentReport}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
+            >
+              <FileText className="w-4 h-4" />
+              Export Report PDF
+            </button>
+          )}
+          {activeTab === 'expenses' && expensesStatus === 'ready' && listedExpenses.length > 0 && (
+            <button
+              onClick={() => downloadExpensePdf(listedExpenses, filterSummary, unit)}
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all shadow-md"
             >
               <FileText className="w-4 h-4" />

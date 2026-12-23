@@ -2,105 +2,22 @@ import { useMemo } from 'react';
 import { Download, FileText, Tag, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import TrendCard, { BarList } from './TrendCard';
-import { downloadCsv, downloadPdf, formatAmount, formatDate, reportFileName } from '../../utils/reportExport';
-import { CHART_COLORS, compareBars, groupByDate, moneyTrends, percent } from '../../utils/trends';
-import { expenseCategory, expensePayee } from '../../utils/expenses';
-
-const COLUMNS = [
-  { head: 'SL', cell: (e, index) => index + 1 },
-  { head: 'Date', cell: (e) => formatDate(e.expense_date) },
-  { head: 'Category', cell: expenseCategory, left: true },
-  { head: 'Paid To', cell: (e) => expensePayee(e) || '-', left: true },
-  { head: 'Period', cell: (e) => e.period_label || '-' },
-];
-// Amount comes before the long description, so it stays in view on small screens.
-const HEAD = [...COLUMNS.map(({ head }) => head), 'Amount', 'Description'];
-const descriptionOf = (expense) => expense.description?.trim() || '-';
-const toRow = (expense, index, amount) => [
-  ...COLUMNS.map(({ cell }) => cell(expense, index)),
-  amount,
-  descriptionOf(expense),
-];
-
-const sumOf = (rows) => rows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
-
-const trendsOf = (expenses, unit, currency) =>
-  moneyTrends(
-    expenses.map((e) => ({ date: e.expense_date, amount: e.amount })),
-    unit,
-    {
-      field: 'amount',
-      amountTitle: `Spent by date (${currency})`,
-      totalTitle: `Total spent so far (${currency})`,
-      color: CHART_COLORS.orange,
-    }
-  );
+import { downloadCsv, formatAmount, reportFileName } from '../../utils/reportExport';
+import { CHART_COLORS, compareBars } from '../../utils/trends';
+import {
+  COLUMNS, HEAD, categoryTotals, descriptionOf, downloadExpensePdf, expenseCategory, expenseTrends, sumOf, toRow,
+} from '../../utils/expenses';
 
 /** Every expense that matches the filters. `status` is loading, ready or error. */
 const ExpenseReport = ({ expenses, status, filterSummary, unit, onUnitChange }) => {
   const total = useMemo(() => sumOf(expenses), [expenses]);
 
-  const categories = useMemo(() => {
-    const groups = new Map();
-    expenses.forEach((e) => {
-      const name = expenseCategory(e);
-      const group = groups.get(name) || { name, count: 0, amount: 0 };
-      group.count += 1;
-      group.amount += Number(e.amount || 0);
-      groups.set(name, group);
-    });
-    return [...groups.values()].sort((a, b) => b.amount - a.amount);
-  }, [expenses]);
-
-  const months = useMemo(
-    () =>
-      groupByDate(
-        expenses.map((e) => ({ date: e.expense_date, amount: e.amount, count: 1 })),
-        ['amount', 'count'],
-        'month',
-        { fill: false }
-      ),
-    [expenses]
-  );
-
-  const trends = useMemo(() => trendsOf(expenses, unit, '৳'), [expenses, unit]);
+  const categories = useMemo(() => categoryTotals(expenses), [expenses]);
+  const trends = useMemo(() => expenseTrends(expenses, unit, '৳'), [expenses, unit]);
   const categoryChart = useMemo(
     () => compareBars(expenses, expenseCategory, { amountOf: (e) => e.amount, color: CHART_COLORS.orange }),
     [expenses]
   );
-
-  const exportPdf = () =>
-    downloadPdf(reportFileName('expenses_report'), {
-      title: 'Expenses Report',
-      details: [`Filters: ${filterSummary}`],
-      stats: [
-        ['Total spent', `Tk ${formatAmount(total)}`],
-        ['Expenses', formatAmount(expenses.length)],
-        ['Categories', categories.length],
-      ],
-      sections: [
-        ...trendsOf(expenses, unit, 'Tk'),
-        {
-          title: 'Spent by category (Tk)',
-          head: ['Category', 'Expenses', 'Amount', 'Share'],
-          body: categories.map((c) => [c.name, c.count, formatAmount(c.amount), `${percent(c.amount, total) ?? 0}%`]),
-          foot: ['Total', expenses.length, formatAmount(total), ''],
-        },
-        {
-          title: 'Spent by month (Tk)',
-          head: ['Month', 'Expenses', 'Amount'],
-          body: months.map((m) => [m.label, m.count, formatAmount(m.amount)]),
-          foot: ['Total', expenses.length, formatAmount(total)],
-        },
-        {
-          title: 'Expenses (Tk)',
-          head: HEAD,
-          body: expenses.map((e, index) => toRow(e, index, formatAmount(e.amount))),
-          foot: ['Total', '', '', '', '', formatAmount(total), ''],
-          columnStyles: { 1: { cellWidth: 21 }, 5: { cellWidth: 20 }, 6: { cellWidth: 50 } },
-        },
-      ],
-    });
 
   const exportCsv = () => {
     downloadCsv(
@@ -178,7 +95,7 @@ const ExpenseReport = ({ expenses, status, filterSummary, unit, onUnitChange }) 
             </div>
             <div className="flex gap-2">
               <button
-                onClick={exportPdf}
+                onClick={() => downloadExpensePdf(expenses, filterSummary, unit)}
                 className="flex items-center gap-2 px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
               >
                 <FileText className="w-4 h-4" /> PDF
