@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   BarChart3, DollarSign, TrendingUp, FileText,
-  Calendar, CalendarCheck, Filter, RefreshCw, RotateCcw
+  Calendar, CalendarCheck, Filter, RefreshCw, RotateCcw, Users
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import toast from 'react-hot-toast';
@@ -10,6 +10,7 @@ import SearchableSelect from '../components/common/SearchableSelect';
 import AttendanceReport from '../components/reports/AttendanceReport';
 import StudentPaymentLedger from '../components/reports/StudentPaymentLedger';
 import ResultReport from '../components/reports/ResultReport';
+import StudentListReport from '../components/reports/StudentListReport';
 import TrendCard, { BarList } from '../components/reports/TrendCard';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
 import { FEE_TYPES, feeTypeLabel as labelOf } from '../utils/feeTypes';
@@ -42,6 +43,7 @@ const ReportsPage = () => {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [students, setStudents] = useState([]);
+  const [studentsStatus, setStudentsStatus] = useState('loading');
   const [subjects, setSubjects] = useState([]);
   const [majors, setMajors] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -68,13 +70,15 @@ const ReportsPage = () => {
         setStudents(studentsRes.data.results || studentsRes.data || []);
         setSubjects(subjectsRes.data.results || subjectsRes.data || []);
         setMajors(majorsRes.data.results || majorsRes.data || []);
+        setStudentsStatus('ready');
       } catch (error) {
         console.error('Error fetching initial data:', error);
         toast.error('Failed to load filter options');
+        setStudentsStatus('error');
       }
     };
     fetchInitialData();
-  }, []);
+  }, [refreshKey]);
 
   // Intakes that have students, plus newly opened ones, in numeric order
   const intakes = useMemo(() => {
@@ -95,6 +99,11 @@ const ReportsPage = () => {
     value: String(s.id),
     label: `${s.student_id} - ${s.user?.first_name || ''} ${s.user?.last_name || ''}`.trim(),
   })), [filteredStudents]);
+
+  const listedStudents = useMemo(
+    () => filteredStudents.filter(s => !selectedStudent || String(s.id) === selectedStudent),
+    [filteredStudents, selectedStudent]
+  );
 
   const subjectOptions = useMemo(() => subjects
     .filter(s =>
@@ -166,7 +175,11 @@ const ReportsPage = () => {
     if (activeTab === 'results' && selectedMajor) {
       parts.push(majors.find(m => String(m.id) === selectedMajor)?.name);
     }
-    if (dateParams.date_from && dateParams.date_to) {
+    if (activeTab === 'students') {
+      // This list has no date filter
+      if (selectedStudentInfo) parts.push(studentName(selectedStudentInfo));
+      if (parts.length === 0) parts.push('all students');
+    } else if (dateParams.date_from && dateParams.date_to) {
       parts.push(`${formatDate(dateFrom)} to ${formatDate(dateTo)}`);
     } else if (dateParams.date_from) {
       parts.push(`from ${formatDate(dateFrom)}`);
@@ -178,7 +191,8 @@ const ReportsPage = () => {
     const text = parts.filter(Boolean).join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1);
   }, [activeTab, selectedCourse, selectedIntake, selectedSemester, selectedPaymentType,
-    selectedSubject, subjectOptions, selectedMajor, majors, dateParams, dateFrom, dateTo]);
+    selectedSubject, subjectOptions, selectedMajor, majors, dateParams, dateFrom, dateTo,
+    selectedStudentInfo]);
 
   const summaryTitle = selectedStudentInfo
     ? `Fee Summary (${selectedStudentInfo.student_id})`
@@ -328,7 +342,7 @@ const ReportsPage = () => {
           <BarChart3 className="w-8 h-8 text-blue-600" />
           Reports
         </h1>
-        <p className="text-gray-600 mt-2">View fee, attendance and academic reports</p>
+        <p className="text-gray-600 mt-2">View fee, attendance, academic and student reports</p>
       </div>
 
       {/* Tab Navigation */}
@@ -365,6 +379,17 @@ const ReportsPage = () => {
         >
           <TrendingUp className="w-5 h-5 inline-block mr-2" />
           Result Reports
+        </button>
+        <button
+          onClick={() => setActiveTab('students')}
+          className={`px-6 py-3 rounded-lg font-medium transition-all ${
+            activeTab === 'students'
+              ? 'bg-orange-600 text-white shadow-lg'
+              : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+          }`}
+        >
+          <Users className="w-5 h-5 inline-block mr-2" />
+          Student List
         </button>
       </div>
 
@@ -417,53 +442,55 @@ const ReportsPage = () => {
           />
         </div>
         {/* Row 2: Payment type or subject, and date range */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-            {activeTab === 'payments' && (
-              <SearchableSelect
-                label="Fee Type"
-                value={selectedPaymentType}
-                onChange={setSelectedPaymentType}
-                options={PAYMENT_TYPES}
-                placeholder="All Fee Types"
-              />
-            )}
-            {activeTab === 'attendance' && (
-              <SearchableSelect
-                label="Subject"
-                value={selectedSubject}
-                onChange={setSelectedSubject}
-                options={subjectOptions}
-                placeholder="All Subjects"
-              />
-            )}
-            <div>
-              <label htmlFor="report-date-from" className="block text-xs font-medium text-gray-500 mb-1">From Date</label>
-              <input
-                id="report-date-from"
-                type="date"
-                value={dateFrom}
-                max={dateTo || undefined}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label htmlFor="report-date-to" className="block text-xs font-medium text-gray-500 mb-1">To Date</label>
-              <input
-                id="report-date-to"
-                type="date"
-                value={dateTo}
-                min={dateFrom || undefined}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            {dateRangeInvalid && (
-              <p role="alert" className="md:col-span-4 text-sm text-red-600">
-                The From date is after the To date, so dates are not being applied.
-              </p>
-            )}
-        </div>
+        {activeTab !== 'students' && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+              {activeTab === 'payments' && (
+                <SearchableSelect
+                  label="Fee Type"
+                  value={selectedPaymentType}
+                  onChange={setSelectedPaymentType}
+                  options={PAYMENT_TYPES}
+                  placeholder="All Fee Types"
+                />
+              )}
+              {activeTab === 'attendance' && (
+                <SearchableSelect
+                  label="Subject"
+                  value={selectedSubject}
+                  onChange={setSelectedSubject}
+                  options={subjectOptions}
+                  placeholder="All Subjects"
+                />
+              )}
+              <div>
+                <label htmlFor="report-date-from" className="block text-xs font-medium text-gray-500 mb-1">From Date</label>
+                <input
+                  id="report-date-from"
+                  type="date"
+                  value={dateFrom}
+                  max={dateTo || undefined}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="report-date-to" className="block text-xs font-medium text-gray-500 mb-1">To Date</label>
+                <input
+                  id="report-date-to"
+                  type="date"
+                  value={dateTo}
+                  min={dateFrom || undefined}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              {dateRangeInvalid && (
+                <p role="alert" className="md:col-span-4 text-sm text-red-600">
+                  The From date is after the To date, so dates are not being applied.
+                </p>
+              )}
+          </div>
+        )}
         {/* Row 2b: Major Filter (only for results tab when course+semester has majors) */}
         {activeTab === 'results' && hasMajorsForSelection && availableMajors.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
@@ -525,6 +552,15 @@ const ReportsPage = () => {
           }}
           unit={unit}
           onUnitChange={setUnit}
+        />
+      )}
+
+      {activeTab === 'students' && (
+        <StudentListReport
+          students={listedStudents}
+          status={studentsStatus}
+          filterSummary={filterSummary}
+          refreshKey={refreshKey}
         />
       )}
 
