@@ -154,6 +154,8 @@ const AddPaymentModal = ({ onClose, onSuccess, students = [], summaries = [] }) 
       const errorData = Array.isArray(data) ? Object.assign({}, ...data) : data;
       if (errorData && typeof errorData === 'object') {
         Object.entries(errorData).forEach(([field, messages]) => {
+          // The server adds a raw copy of the same messages under `error`.
+          if (field === 'error' && Object.keys(errorData).length > 1) return;
           const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
           if (Array.isArray(messages)) {
             messages.forEach(msg => toast.error(`${fieldName}: ${msg}`));

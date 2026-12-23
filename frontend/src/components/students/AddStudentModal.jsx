@@ -309,7 +309,9 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
         if (errorData && typeof errorData === 'object') {
           // Handle field-specific errors
           Object.entries(errorData).forEach(([field, messages]) => {
-            const fieldName = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            // The server adds a raw copy of the same messages under `error`.
+            if (field === 'error' && Object.keys(errorData).length > 1) return;
+            const fieldName = field === 'username' ? 'College ID' : field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
             if (Array.isArray(messages)) {
               messages.forEach(msg => toast.error(`${fieldName}: ${msg}`));
             } else {

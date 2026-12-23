@@ -184,3 +184,18 @@ class UserManagementTests(APITestCase):
                     'full_name': 'New One', **changes}, format='json')
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(User.objects.count(), before)
+
+    def test_taken_college_id_says_who_has_it(self):
+        def message(username):
+            response = self.client.post('/api/accounts/students/', {
+                'username': username, 'password': OTHER_PASSWORD, 'full_name': 'New One'},
+                format='json')
+            self.assertEqual(response.status_code, 400)
+            return response.json()['username'][0]
+
+        user = self.student.user
+        self.assertIn('Alice', message(user.username))
+        self.assertNotIn('deactivated', message(user.username))
+        self.edit(user, is_active=False)
+        self.assertIn('deactivated', message(user.username))
+        self.assertIn('Users page', message('worker'))

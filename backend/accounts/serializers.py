@@ -1,7 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from django.db import transaction
-from rest_framework.validators import UniqueValidator
 
 from config.permissions import ADMIN, STUDENT, role_of
 
@@ -179,12 +178,7 @@ class StudentCreateSerializer(serializers.ModelSerializer):
     Serializer for creating students with user account
     """
     # User fields - username is now College ID
-    username = serializers.CharField(
-        write_only=True,
-        max_length=150,
-        validators=[UniqueValidator(
-            queryset=User.objects.all(), message='This College ID is already in use.')],
-    )
+    username = serializers.CharField(write_only=True, max_length=150)
     email = serializers.EmailField(write_only=True, required=False, allow_blank=True)
     password = serializers.CharField(
         write_only=True,
@@ -239,6 +233,22 @@ class StudentCreateSerializer(serializers.ModelSerializer):
             # Other
             'other_info'
         ]
+    
+    def validate_username(self, value):
+        """Say who already has the College ID, so the admin can find them"""
+        user = User.objects.select_related('student_profile').filter(username=value).first()
+        if user is None:
+            return value
+        student = getattr(user, 'student_profile', None)
+        if student is None:
+            raise serializers.ValidationError(
+                f'{value} is already used by a login on the Users page.', code='unique')
+        message = (f'{value} already belongs to {student.full_name or user.get_full_name()} '
+                   f'({student.course} {student.intake} intake).')
+        if not user.is_active:
+            message += (' The student is deactivated, so the ID stays taken. '
+                        'An admin can activate the login again on the Users page.')
+        raise serializers.ValidationError(message, code='unique')
     
     def to_internal_value(self, data):
         """Convert empty strings to None for optional numeric fields"""
