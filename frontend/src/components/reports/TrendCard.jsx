@@ -88,10 +88,10 @@ export const BarList = ({ chart }) => {
   return (
     <ul className="space-y-3">
       {chart.rows.map(({ label, value, text }) => (
-        <li key={label} className="grid grid-cols-[9rem_1fr_11rem] items-center gap-3 text-sm">
-          <span className="text-gray-700 text-right">{label}</span>
+        <li key={label} className="grid grid-cols-[1fr_auto] sm:grid-cols-[9rem_1fr_11rem] items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-gray-700 sm:text-right">{label}</span>
           <span
-            className="h-4 rounded-r"
+            className="h-4 rounded-r order-last col-span-2 sm:order-none sm:col-span-1"
             style={{ width: `${(value / highest) * 100}%`, minWidth: 2, backgroundColor: chart.color }}
           />
           <span className="text-gray-900 tabular-nums">{text.replace('Tk ', '৳')}</span>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   BarChart3, DollarSign, TrendingUp, FileText,
-  Calendar, CalendarCheck, Filter, RefreshCw, RotateCcw, Users
+  Calendar, CalendarCheck, Filter, RefreshCw, RotateCcw, Users, Wallet
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import toast from 'react-hot-toast';
@@ -11,11 +11,15 @@ import AttendanceReport from '../components/reports/AttendanceReport';
 import StudentPaymentLedger from '../components/reports/StudentPaymentLedger';
 import ResultReport from '../components/reports/ResultReport';
 import StudentListReport from '../components/reports/StudentListReport';
+import ExpenseReport from '../components/reports/ExpenseReport';
 import TrendCard, { BarList } from '../components/reports/TrendCard';
 import { downloadPdf, formatAmount, formatDate, reportFileName } from '../utils/reportExport';
 import { FEE_TYPES, feeTypeLabel as labelOf } from '../utils/feeTypes';
 import { CHART_COLORS, compareBars, moneyTrends } from '../utils/trends';
 import { withNewIntakes } from '../utils/intakes';
+import { expenseCategory, expensePayee } from '../utils/expenses';
+import { useAuth } from '../context/AuthContext';
+import { canAddRecords } from '../utils/roles';
 
 // 'exam_fees' covers every exam fee type.
 const PAYMENT_TYPES = [{ value: 'exam_fees', label: 'All Exam Fees' }, ...FEE_TYPES];
@@ -30,7 +34,13 @@ const studentName = (student) =>
 
 const toOptions = (values) => values.map((value) => ({ value, label: value }));
 
+const uniqueSorted = (values) =>
+  [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
 const ReportsPage = () => {
+  const { user } = useAuth();
+  // The server gives expenses to the same roles that may record them
+  const canSeeExpenses = canAddRecords(user);
   const [activeTab, setActiveTab] = useState('payments');
   const [loading, setLoading] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState('');
@@ -40,12 +50,16 @@ const ReportsPage = () => {
   const [selectedPaymentType, setSelectedPaymentType] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedMajor, setSelectedMajor] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedPayee, setSelectedPayee] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [students, setStudents] = useState([]);
   const [studentsStatus, setStudentsStatus] = useState('loading');
   const [subjects, setSubjects] = useState([]);
   const [majors, setMajors] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [expensesStatus, setExpensesStatus] = useState('loading');
   const [refreshKey, setRefreshKey] = useState(0);
   const latestRequest = useRef(0);
 
@@ -79,6 +93,28 @@ const ReportsPage = () => {
     };
     fetchInitialData();
   }, [refreshKey]);
+
+  useEffect(() => {
+    if (activeTab !== 'expenses') return undefined;
+    let cancelled = false;
+    setExpensesStatus('loading');
+    api
+      .get('/payments/expenses/', { params: { page_size: 10000 } })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setExpenses(data.results || data || []);
+        setExpensesStatus('ready');
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error('Error fetching expenses:', error);
+        toast.error('Failed to load expenses');
+        setExpensesStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, refreshKey]);
 
   // Intakes that have students, plus newly opened ones, in numeric order
   const intakes = useMemo(() => {
@@ -162,12 +198,42 @@ const ReportsPage = () => {
     ...(selectedMajor && { major: selectedMajor }),
   }), [cohortParams, dateParams, selectedMajor]);
 
+  const categoryOptions = useMemo(
+    () => toOptions(uniqueSorted(expenses.map(expenseCategory))),
+    [expenses]
+  );
+  const payeeOptions = useMemo(
+    () => toOptions(uniqueSorted(expenses
+      .filter(e => !selectedCategory || expenseCategory(e) === selectedCategory)
+      .map(expensePayee))),
+    [expenses, selectedCategory]
+  );
+
+  const listedExpenses = useMemo(() => expenses.filter(e =>
+    (!selectedCategory || expenseCategory(e) === selectedCategory) &&
+    (!selectedPayee || expensePayee(e) === selectedPayee) &&
+    (!dateParams.date_from || e.expense_date >= dateParams.date_from) &&
+    (!dateParams.date_to || e.expense_date <= dateParams.date_to)
+  ), [expenses, selectedCategory, selectedPayee, dateParams]);
+
+  // Drop expense selections that no longer exist, or do not fit the category
+  useEffect(() => {
+    if (expenses.length === 0) return;
+    if (selectedCategory && !categoryOptions.some(o => o.value === selectedCategory)) setSelectedCategory('');
+    if (selectedPayee && !payeeOptions.some(o => o.value === selectedPayee)) setSelectedPayee('');
+  }, [expenses, categoryOptions, selectedCategory, payeeOptions, selectedPayee]);
+
   // Human-readable filters, shown on screen and printed on downloads
   const filterSummary = useMemo(() => {
     const parts = [];
-    if (selectedCourse) parts.push(selectedCourse);
-    if (selectedIntake) parts.push(`${selectedIntake} intake`);
-    if (selectedSemester) parts.push(`${selectedSemester} semester`);
+    if (activeTab === 'expenses') {
+      if (selectedCategory) parts.push(selectedCategory);
+      if (selectedPayee) parts.push(`paid to ${selectedPayee}`);
+    } else {
+      if (selectedCourse) parts.push(selectedCourse);
+      if (selectedIntake) parts.push(`${selectedIntake} intake`);
+      if (selectedSemester) parts.push(`${selectedSemester} semester`);
+    }
     if (activeTab === 'payments' && selectedPaymentType) parts.push(feeTypeLabel(selectedPaymentType));
     if (activeTab === 'attendance' && selectedSubject) {
       parts.push(subjectOptions.find(o => o.value === selectedSubject)?.label);
@@ -192,7 +258,7 @@ const ReportsPage = () => {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }, [activeTab, selectedCourse, selectedIntake, selectedSemester, selectedPaymentType,
     selectedSubject, subjectOptions, selectedMajor, majors, dateParams, dateFrom, dateTo,
-    selectedStudentInfo]);
+    selectedStudentInfo, selectedCategory, selectedPayee]);
 
   const summaryTitle = selectedStudentInfo
     ? `Fee Summary (${selectedStudentInfo.student_id})`
@@ -206,6 +272,8 @@ const ReportsPage = () => {
     setSelectedPaymentType('');
     setSelectedSubject('');
     setSelectedMajor('');
+    setSelectedCategory('');
+    setSelectedPayee('');
     setDateFrom('');
     setDateTo('');
   };
@@ -342,7 +410,9 @@ const ReportsPage = () => {
           <BarChart3 className="w-8 h-8 text-blue-600" />
           Reports
         </h1>
-        <p className="text-gray-600 mt-2">View fee, attendance, academic and student reports</p>
+        <p className="text-gray-600 mt-2">{canSeeExpenses
+            ? 'View fee, attendance, academic, student and expense reports'
+            : 'View fee, attendance, academic and student reports'}</p>
       </div>
 
       {/* Tab Navigation */}
@@ -391,6 +461,19 @@ const ReportsPage = () => {
           <Users className="w-5 h-5 inline-block mr-2" />
           Student List
         </button>
+        {canSeeExpenses && (
+          <button
+            onClick={() => setActiveTab('expenses')}
+            className={`px-6 py-3 rounded-lg font-medium transition-all ${
+              activeTab === 'expenses'
+                ? 'bg-red-600 text-white shadow-lg'
+                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
+            }`}
+          >
+            <Wallet className="w-5 h-5 inline-block mr-2" />
+            Expenses Report
+          </button>
+        )}
       </div>
 
       {/* Filters and Export */}
@@ -411,37 +494,39 @@ const ReportsPage = () => {
           )}
         </div>
         {/* Row 1: Course/Intake/Semester/Student */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <SearchableSelect
-            label="Course"
-            value={selectedCourse}
-            onChange={setSelectedCourse}
-            options={toOptions(COURSES)}
-            placeholder="All Courses"
-          />
-          <SearchableSelect
-            label="Intake"
-            value={selectedIntake}
-            onChange={setSelectedIntake}
-            options={toOptions(intakes)}
-            placeholder="All Intakes"
-          />
-          <SearchableSelect
-            label="Semester"
-            value={selectedSemester}
-            onChange={setSelectedSemester}
-            options={toOptions(SEMESTERS)}
-            placeholder="All Semesters"
-          />
-          <SearchableSelect
-            label="Student"
-            value={selectedStudent}
-            onChange={setSelectedStudent}
-            options={studentOptions}
-            placeholder={`All Students (${studentOptions.length})`}
-          />
-        </div>
-        {/* Row 2: Payment type or subject, and date range */}
+        {activeTab !== 'expenses' && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+            <SearchableSelect
+              label="Course"
+              value={selectedCourse}
+              onChange={setSelectedCourse}
+              options={toOptions(COURSES)}
+              placeholder="All Courses"
+            />
+            <SearchableSelect
+              label="Intake"
+              value={selectedIntake}
+              onChange={setSelectedIntake}
+              options={toOptions(intakes)}
+              placeholder="All Intakes"
+            />
+            <SearchableSelect
+              label="Semester"
+              value={selectedSemester}
+              onChange={setSelectedSemester}
+              options={toOptions(SEMESTERS)}
+              placeholder="All Semesters"
+            />
+            <SearchableSelect
+              label="Student"
+              value={selectedStudent}
+              onChange={setSelectedStudent}
+              options={studentOptions}
+              placeholder={`All Students (${studentOptions.length})`}
+            />
+          </div>
+        )}
+        {/* Row 2: Payment type, subject or expense filters, and date range */}
         {activeTab !== 'students' && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
               {activeTab === 'payments' && (
@@ -461,6 +546,24 @@ const ReportsPage = () => {
                   options={subjectOptions}
                   placeholder="All Subjects"
                 />
+              )}
+              {activeTab === 'expenses' && (
+                <>
+                  <SearchableSelect
+                    label="Category"
+                    value={selectedCategory}
+                    onChange={setSelectedCategory}
+                    options={categoryOptions}
+                    placeholder="All Categories"
+                  />
+                  <SearchableSelect
+                    label="Paid To"
+                    value={selectedPayee}
+                    onChange={setSelectedPayee}
+                    options={payeeOptions}
+                    placeholder="Everyone"
+                  />
+                </>
               )}
               <div>
                 <label htmlFor="report-date-from" className="block text-xs font-medium text-gray-500 mb-1">From Date</label>
@@ -561,6 +664,16 @@ const ReportsPage = () => {
           status={studentsStatus}
           filterSummary={filterSummary}
           refreshKey={refreshKey}
+        />
+      )}
+
+      {activeTab === 'expenses' && (
+        <ExpenseReport
+          expenses={listedExpenses}
+          status={expensesStatus}
+          filterSummary={filterSummary}
+          unit={unit}
+          onUnitChange={setUnit}
         />
       )}
 
