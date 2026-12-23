@@ -245,12 +245,13 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
     if (!formData.session.trim()) errors.push('Session is required');
     if (!formData.semester) errors.push('Semester is required');
     if (!formData.admission_date) errors.push('Admission Date is required');
+    if (shouldShowMajor() && !formData.major) errors.push('Major is required for this course and semester');
     return errors;
   };
 
   const handleCourseChange = (e) => {
     const { value } = e.target;
-    setFormData(prev => ({ ...prev, course: value, intake: '' }));
+    setFormData(prev => ({ ...prev, course: value, intake: '', major: '' }));
   };
 
   const handleSubmit = async (e) => {
@@ -572,7 +573,12 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
 
           {/* Other Information */}
           <div className="border border-gray-200 rounded-lg">
-            <SectionHeader title="Other Information" section="other" />
+            <SectionHeader
+              title="Other Information"
+              section="other"
+              expanded={expandedSections.other}
+              onToggle={toggleSection}
+            />
             {expandedSections.other && (
               <div className="p-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>

@@ -67,10 +67,11 @@ const StudentsPage = () => {
       if (selectedSemester && student.semester !== selectedSemester) return false;
       if (selectedSession && student.session !== selectedSession) return false;
       if (searchTerm) {
-        const search = searchTerm.toLowerCase();
+        const search = searchTerm.trim().toLowerCase();
         const fullName = `${student.user?.first_name || ''} ${student.user?.last_name || ''}`.toLowerCase();
         const studentId = (student.student_id || '').toLowerCase();
-        if (!fullName.includes(search) && !studentId.includes(search)) return false;
+        const collegeId = (student.user?.username || '').toLowerCase();
+        if (![fullName, studentId, collegeId].some(text => text.includes(search))) return false;
       }
       return true;
     });
@@ -276,7 +277,7 @@ const StudentsPage = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input
                 type="text"
-                placeholder="Search by name or student ID..."
+                placeholder="Search by name or College ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -413,6 +414,7 @@ const StudentsPage = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-sm font-mono text-gray-900">{student.student_id}</span>
+                      <div className="text-xs text-gray-500">College ID: {student.user?.username}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>

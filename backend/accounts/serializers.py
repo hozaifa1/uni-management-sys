@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from django.db import transaction
@@ -173,6 +175,18 @@ class StudentSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'student_id', 'created_at', 'updated_at']
 
 
+PHONE_FIELDS = ('phone_number', 'father_phone', 'mother_phone', 'guardian_phone')
+
+
+def clean_phones(data):
+    """Copy of form data with 01712-345678 or +880 1712 345678 written as digits"""
+    data = data.copy()
+    for field in PHONE_FIELDS:
+        if isinstance(data.get(field), str):
+            data[field] = re.sub(r'[\s().-]', '', data[field])
+    return data
+
+
 class StudentCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating students with user account
@@ -189,7 +203,9 @@ class StudentCreateSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(write_only=False, required=False, allow_blank=True)
     first_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
     last_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    phone_number = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    phone_number = serializers.CharField(
+        write_only=True, required=False, allow_blank=True,
+        max_length=17, validators=[User.phone_regex])
     
     # Make numeric fields optional and allow null/blank
     ssc_passing_year = serializers.IntegerField(required=False, allow_null=True)
@@ -209,7 +225,7 @@ class StudentCreateSerializer(serializers.ModelSerializer):
             'roll_number', 'intake_batch',
             'total_program_fee', 'semester_fee', 'monthly_tuition_fee', 'fee_waiver',
             'registration_number', 'national_university_id', 'full_name',
-            'national_id_number', 'course', 'intake',
+            'national_id_number', 'course', 'intake', 'major',
             # Family info
             'guardian_name', 'guardian_phone', 'guardian_yearly_income',
             'guardian_occupation',
@@ -251,7 +267,8 @@ class StudentCreateSerializer(serializers.ModelSerializer):
         raise serializers.ValidationError(message, code='unique')
     
     def to_internal_value(self, data):
-        """Convert empty strings to None for optional numeric fields"""
+        """Tidy phone numbers, and convert empty strings to None for numeric fields"""
+        data = clean_phones(data)
         numeric_fields = ['ssc_passing_year', 'hsc_passing_year', 'guardian_yearly_income', 'ssc_gpa', 'hsc_gpa']
         for field in numeric_fields:
             if field in data and data[field] == '':
@@ -344,11 +361,8 @@ class StudentUpdateSerializer(serializers.ModelSerializer):
         ]
     
     def to_internal_value(self, data):
-        """Convert empty strings to None for optional numeric fields"""
-        # Make a mutable copy if needed
-        if hasattr(data, '_mutable'):
-            data._mutable = True
-        
+        """Tidy phone numbers, and convert empty strings to None for numeric fields"""
+        data = clean_phones(data)
         numeric_fields = ['ssc_passing_year', 'hsc_passing_year', 'guardian_yearly_income', 'ssc_gpa', 'hsc_gpa']
         for field in numeric_fields:
             if field in data and data[field] == '':

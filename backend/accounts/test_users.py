@@ -1,6 +1,7 @@
 """The admin's user management, and what it does to people who are signed in."""
 from rest_framework.test import APIClient, APITestCase
 
+from academics.models import MajorMinorOption
 from accounts.models import Student, User
 from accounts.test_roles import PASSWORD, make_student
 
@@ -184,6 +185,31 @@ class UserManagementTests(APITestCase):
                     'full_name': 'New One', **changes}, format='json')
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(User.objects.count(), before)
+
+    def add_student(self, **changes):
+        return self.client.post('/api/accounts/students/', {
+            'username': 'S-9', 'password': OTHER_PASSWORD, 'full_name': 'New One',
+            'course': 'BBA', 'intake': '20th', **changes}, format='multipart')
+
+    def test_new_student_phone_numbers_are_tidied(self):
+        response = self.add_student(
+            phone_number='01712-345678', father_phone='+880 1712 345678')
+        self.assertEqual(response.status_code, 201, response.content)
+        student = Student.objects.get(user__username='S-9')
+        self.assertEqual(student.user.phone_number, '01712345678')
+        self.assertEqual(student.father_phone, '+8801712345678')
+
+    def test_two_numbers_in_one_phone_box_are_refused(self):
+        response = self.add_student(phone_number='01712345678, 01812345678')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('phone_number', response.json())
+        self.assertFalse(User.objects.filter(username='S-9').exists())
+
+    def test_new_student_keeps_the_chosen_major(self):
+        major = MajorMinorOption.objects.create(name='Finance', course='BBA')
+        response = self.add_student(semester='7th', major=major.pk)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(Student.objects.get(user__username='S-9').major, major)
 
     def test_taken_college_id_says_who_has_it(self):
         def message(username):
