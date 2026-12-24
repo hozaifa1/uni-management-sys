@@ -1,8 +1,15 @@
 import axios from 'axios';
 
+// Live builds call the API through this site's own address (see the /api rewrite
+// in vercel.json). Calling the backend's address directly fails on networks that
+// cannot reach the IP addresses it resolves to, even when this site loads.
+const API_BASE = import.meta.env.PROD
+  ? '/api'
+  : import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+
 // Create axios instance with base configuration
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -39,7 +46,7 @@ const requestNewAccessToken = async () => {
 
   try {
     const { data } = await axios.post(
-      `${import.meta.env.VITE_API_URL}/token/refresh/`,
+      `${API_BASE}/token/refresh/`,
       { refresh }
     );
     localStorage.setItem('access_token', data.access);
@@ -113,7 +120,7 @@ export const fetchCurrentUser = async () => {
 export const login = async (username, password) => {
   try {
     const response = await axios.post(
-      `${import.meta.env.VITE_API_URL}/token/`,
+      `${API_BASE}/token/`,
       { username, password }
     );
     
