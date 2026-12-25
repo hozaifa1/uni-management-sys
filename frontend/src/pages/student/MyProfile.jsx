@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { User, Book, Calendar, MapPin, Phone, Mail, IdCard } from 'lucide-react';
+import { User, Book, IdCard } from 'lucide-react';
 import api from '../../services/api';
 import { AccountsReport, AttendanceReport } from '../../components/students/StudentReports';
 
@@ -64,7 +64,7 @@ const MyProfile = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
           <div className="flex items-center gap-3 mb-4">
             <IdCard className="w-5 h-5 text-purple-600" />
@@ -93,31 +93,6 @@ const MyProfile = () => {
             <div><span className="font-medium">Major:</span> {studentData.major_name || 'N/A'}</div>
             <div><span className="font-medium">Registration No:</span> {studentData.registration_number || 'N/A'}</div>
             <div><span className="font-medium">NU ID:</span> {studentData.national_university_id || 'N/A'}</div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <Phone className="w-5 h-5 text-green-600" />
-            <h2 className="font-semibold text-gray-900">Contact</h2>
-          </div>
-          <div className="space-y-2 text-sm text-gray-700">
-            <div className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-gray-400 shrink-0" />
-              <span className="min-w-0 break-all">{studentData.user?.email || 'N/A'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-gray-400" />
-              <span>{studentData.user?.phone_number || 'N/A'}</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 text-gray-400 mt-0.5" />
-              <span className="break-words">{studentData.present_address || studentData.user?.address || 'N/A'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-gray-400" />
-              <span>Session: {studentData.session || 'N/A'}</span>
-            </div>
           </div>
         </div>
       </div>
