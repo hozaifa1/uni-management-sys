@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { User, Book, Calendar, MapPin, Phone, Mail, IdCard } from 'lucide-react';
 import api from '../../services/api';
+import { AccountsReport, AttendanceReport } from '../../components/students/StudentReports';
 
 const MyProfile = () => {
   const { user } = useAuth();
@@ -120,6 +121,9 @@ const MyProfile = () => {
           </div>
         </div>
       </div>
+
+      <AccountsReport student={studentData} />
+      <AttendanceReport student={studentData} />
     </div>
   );
 };

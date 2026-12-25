@@ -31,7 +31,7 @@ ACCESS = {
     },
     'LoginView': {'ACTS': 'logout', 'public': 'login'},
     'StudentViewSet': {
-        'ACTS': 'list retrieve profile',
+        'ACTS': 'list retrieve profile accounts_report attendance_report',
         'AC': 'create send_welcome_email',
         'A': 'update partial_update destroy',
     },
@@ -368,6 +368,31 @@ class StudentOwnRecordsTests(RoleTestCase):
                               'payments_count'):
                     self.assertNotIn(field, own.json())
                 other = self.client.get(f'/api/accounts/students/{self.bob.pk}/{path}')
+                self.assertEqual(other.status_code, 404)
+
+    def test_student_sees_only_their_own_reports(self):
+        Payment.objects.filter(student=self.alice).update(
+            remarks='office note', discount_amount=100)
+        url = f'/api/accounts/students/{self.alice.pk}'
+        accounts = self.client.get(f'{url}/accounts_report/')
+        self.assertEqual(accounts.json()['totals']['received'], 400)
+        self.assertEqual(
+            [row['id'] for row in accounts.json()['payments']],
+            [self.payments[self.alice.pk].pk])
+        self.assertEqual(len(accounts.json()['semesters']), 1)
+        self.assertNotContains(accounts, 'office note')
+
+        attendance = self.client.get(f'{url}/attendance_report/').json()
+        self.assertEqual(attendance['totals'], {
+            'classes_held': 1, 'present': 1, 'absent': 0, 'attendance_rate': 100.0})
+        self.assertEqual(
+            [row['id'] for row in attendance['records']],
+            [self.attendance[self.alice.pk].pk])
+        self.assertEqual(attendance['subjects'][0]['subject_code'], 'T-1')
+
+        for report in ('accounts_report', 'attendance_report'):
+            with self.subTest(report=report):
+                other = self.client.get(f'/api/accounts/students/{self.bob.pk}/{report}/')
                 self.assertEqual(other.status_code, 404)
 
     def test_student_login_without_a_profile_sees_nothing(self):

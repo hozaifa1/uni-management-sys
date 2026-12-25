@@ -1,4 +1,12 @@
-import { X, User } from 'lucide-react';
+import { useState } from 'react';
+import { X } from 'lucide-react';
+import { AccountsReport, AttendanceReport } from './StudentReports';
+
+const TABS = [
+  ['details', 'Details'],
+  ['accounts', 'Accounts Report'],
+  ['attendance', 'Attendance Report'],
+];
 
 const BOARD_LABELS = {
   dhaka: 'Dhaka',
@@ -15,6 +23,8 @@ const BOARD_LABELS = {
 };
 
 const StudentDetailModal = ({ student, onClose }) => {
+  const [tab, setTab] = useState('details');
+
   if (!student) return null;
 
   const fullName = student.full_name || 
@@ -35,6 +45,34 @@ const StudentDetailModal = ({ student, onClose }) => {
           </button>
         </div>
 
+        <div className="flex gap-1 px-4 sm:px-6 border-b border-gray-200 overflow-x-auto" role="tablist">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`px-3 sm:px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${
+                tab === key
+                  ? 'border-blue-600 text-blue-600'
+                  : 'border-transparent text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tab !== 'details' && (
+          <div className="p-4 sm:p-6 max-h-[70vh] overflow-y-auto">
+            {tab === 'accounts'
+              ? <AccountsReport student={student} />
+              : <AttendanceReport student={student} />}
+          </div>
+        )}
+
+        {tab === 'details' && (
         <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
           {/* Header with Photo */}
           <div className="flex items-center gap-4">
@@ -167,6 +205,7 @@ const StudentDetailModal = ({ student, onClose }) => {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

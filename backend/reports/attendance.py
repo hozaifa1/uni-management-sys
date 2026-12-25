@@ -24,6 +24,18 @@ def _rate(present, total):
     return round(present / total * 100, 1) if total else 0
 
 
+def attendance_totals(statuses):
+    """Classes held, present, absent and rate for a list of statuses."""
+    present = statuses.count('present')
+    absent = statuses.count('absent')
+    return {
+        'classes_held': present + absent,
+        'present': present,
+        'absent': absent,
+        'attendance_rate': _rate(present, present + absent),
+    }
+
+
 def _filtered(params):
     """Attendance matching the query string, by the cohort recorded on the day."""
     queryset = Attendance.objects.all()

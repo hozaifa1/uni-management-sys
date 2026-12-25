@@ -12,6 +12,8 @@ from config.permissions import (
     COORDINATOR, STUDENT, TEACHER, IsAdmin, OwnRecordsMixin, RolePermission, role_of,
 )
 
+from reports.student import accounts_report, attendance_report
+
 from .emails import send_welcome_email
 from .models import User, Student
 from .serializers import (
@@ -106,7 +108,7 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     read_roles = (COORDINATOR, TEACHER)
     add_roles = (COORDINATOR,)
     add_actions = ('send_welcome_email',)
-    student_actions = ('list', 'retrieve', 'profile')
+    student_actions = ('list', 'retrieve', 'profile', 'accounts_report', 'attendance_report')
     owner_lookup = 'user'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'intake', 'semester', 'session', 'blood_group', 'admission_date', 'user']
@@ -193,6 +195,16 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
             data['payments_count'] = student.payments.count()
         
         return Response(data)
+    
+    @action(detail=True, methods=['get'])
+    def accounts_report(self, request, pk=None):
+        """Dues and payments of one student; students may only open their own"""
+        return Response(accounts_report(self.get_object()))
+    
+    @action(detail=True, methods=['get'])
+    def attendance_report(self, request, pk=None):
+        """Attendance of one student; students may only open their own"""
+        return Response(attendance_report(self.get_object()))
 
 
 class LoginView(viewsets.ViewSet):
