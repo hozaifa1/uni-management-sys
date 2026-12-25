@@ -373,6 +373,20 @@ if not DEBUG:
     # SECURE_HSTS_PRELOAD = True
 
 
+# Email
+# Nothing is sent until EMAIL_HOST_USER and EMAIL_HOST_PASSWORD are set. For
+# Gmail the password is an app password, not the one used to sign in.
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').replace(' ', '').strip()
+EMAIL_TIMEOUT = 8  # the admin waits for this, and Vercel stops slow requests
+DEFAULT_FROM_EMAIL = f'IGMIS LMS <{EMAIL_HOST_USER}>'
+EMAIL_REPLY_TO = 'info@igmis.edu.bd'
+LMS_URL = 'https://igmis-lms.vercel.app'
+
+
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'
 

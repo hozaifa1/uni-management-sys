@@ -10,6 +10,7 @@ from django.db.models import Case, When
 
 from config.permissions import COORDINATOR, TEACHER, IsAdmin, OwnRecordsMixin, RolePermission
 
+from .emails import send_welcome_email
 from .models import User, Student
 from .serializers import (
     AccountSerializer, NewPasswordSerializer, UserSerializer, UserCreateSerializer, StudentSerializer,
@@ -118,6 +119,18 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
         if self.action in ['update', 'partial_update']:
             return StudentUpdateSerializer
         return StudentSerializer
+    
+    def create(self, request, *args, **kwargs):
+        """Add a student, then email them their College ID and password"""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        student = serializer.save()
+        # The student is saved by now, so a failed email never undoes it.
+        welcome_email = send_welcome_email(student, serializer.validated_data['password'])
+        return Response(
+            {**serializer.data, 'welcome_email': welcome_email},
+            status=status.HTTP_201_CREATED,
+        )
     
     def destroy(self, request, *args, **kwargs):
         """

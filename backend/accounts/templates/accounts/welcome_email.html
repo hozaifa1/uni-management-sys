@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to IGMIS</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f4f9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f4f9;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #dde3ec;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2937;">
+<tr><td align="center" style="padding:28px 28px 20px;border-bottom:3px solid #1e3a8a;">
+  <img src="cid:igmis-crest" width="72" height="95" alt="IGMIS logo" style="display:block;border:0;margin:0 auto 12px;">
+  <div style="font-size:17px;font-weight:bold;color:#1e3a8a;line-height:1.4;">Institute of Global Management &amp; Information System</div>
+  <div style="font-size:13px;color:#5b6472;">Affiliated with National University, Bangladesh</div>
+</td></tr>
+<tr><td style="padding:28px;">
+  <p style="margin:0 0 12px;">Dear {{ name }},</p>
+  <p style="margin:0 0 20px;"><strong>Welcome to IGMIS!</strong> You have been added to the {{ student.course }} programme, {{ student.intake }} intake. Your account on the IGMIS LMS is ready.</p>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3ff;border:1px solid #c7d5f5;border-radius:6px;">
+  <tr>
+    <td style="padding:16px 8px 4px 18px;color:#4b5563;width:96px;">College ID</td>
+    <td style="padding:16px 18px 4px 8px;font-family:Consolas,'Courier New',monospace;font-size:18px;font-weight:bold;">{{ college_id }}</td>
+  </tr>
+  <tr>
+    <td style="padding:4px 8px 16px 18px;color:#4b5563;">Password</td>
+    <td style="padding:4px 18px 16px 8px;font-family:Consolas,'Courier New',monospace;font-size:18px;font-weight:bold;">{{ password }}</td>
+  </tr>
+  </table>
+
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px auto 6px;">
+  <tr><td style="background:#1e3a8a;border-radius:6px;">
+    <a href="{{ lms_url }}" style="display:inline-block;padding:12px 28px;color:#ffffff;font-weight:bold;text-decoration:none;">Open the IGMIS LMS</a>
+  </td></tr>
+  </table>
+  <p style="margin:0 0 24px;text-align:center;font-size:13px;"><a href="{{ lms_url }}" style="color:#1e3a8a;">{{ lms_url }}</a></p>
+
+  <p style="margin:0 0 6px;font-weight:bold;color:#1e3a8a;">How to sign in</p>
+  <ol style="margin:0 0 20px;padding-left:22px;">
+    <li>Open the link above on your phone or computer.</li>
+    <li>Enter your College ID and password exactly as shown.</li>
+    <li>Press <strong>Sign In</strong>.</li>
+  </ol>
+
+  <p style="margin:0 0 6px;font-weight:bold;color:#1e3a8a;">What you can do</p>
+  <ul style="margin:0 0 20px;padding-left:22px;">
+    <li><strong>My Profile:</strong> check your personal and academic details</li>
+    <li><strong>My Results:</strong> see your exam results</li>
+    <li><strong>My Fees:</strong> see your payments</li>
+    <li><strong>My Attendance:</strong> follow your class attendance</li>
+  </ul>
+
+  <p style="margin:0;font-size:14px;color:#4b5563;">Keep this email safe and do not share your password with anyone. If you cannot sign in, or need a new password, contact the IGMIS office at <a href="mailto:{{ contact_email }}" style="color:#1e3a8a;">{{ contact_email }}</a>.</p>
+</td></tr>
+<tr><td align="center" style="padding:14px 28px;background:#f7f9fc;border-top:1px solid #dde3ec;border-radius:0 0 8px 8px;font-size:12px;color:#5b6472;">IGMIS &middot; College code 4395 &middot; igmis.edu.bd</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

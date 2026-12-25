@@ -1,0 +1,26 @@
+{% autoescape off %}Dear {{ name }},
+
+Welcome to the Institute of Global Management & Information System (IGMIS)!
+You have been added to the {{ student.course }} programme, {{ student.intake }} intake. Your account on the IGMIS LMS is ready.
+
+YOUR LOGIN DETAILS
+College ID: {{ college_id }}
+Password:   {{ password }}
+LMS link:   {{ lms_url }}
+
+HOW TO SIGN IN
+1. Open {{ lms_url }} on your phone or computer.
+2. Enter your College ID and password exactly as shown above.
+3. Press Sign In.
+
+WHAT YOU CAN DO
+- My Profile: check your personal and academic details
+- My Results: see your exam results
+- My Fees: see your payments
+- My Attendance: follow your class attendance
+
+Keep this email safe and do not share your password with anyone. If you cannot sign in, or need a new password, contact the IGMIS office at {{ contact_email }}.
+
+IGMIS
+Affiliated with National University, Bangladesh | College code 4395
+{% endautoescape %}

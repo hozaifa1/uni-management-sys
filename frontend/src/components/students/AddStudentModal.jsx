@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { X, Upload, User, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Upload, User, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
+import PasswordInput from '../common/PasswordInput';
 import Select from '../common/Select';
+import StudentLoginDetails from './StudentLoginDetails';
+import { generatePassword } from '../../utils/passwords';
 import { INTAKE_OPTIONS } from '../../utils/intakes';
 
 const SEMESTER_OPTIONS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
@@ -85,11 +88,11 @@ const SelectField = ({ label, name, options, required = false, placeholder = 'Se
 );
 
 const AddStudentModal = ({ onClose, onSuccess }) => {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     // Account info
     username: '',
     email: '',
-    password: '',
+    password: generatePassword(),
     full_name: '',
     phone_number: '',
     // New fields
@@ -145,7 +148,8 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
     hsc_board: '',
     // Other
     other_info: '',
-  });
+  }));
+  const [addedLogin, setAddedLogin] = useState(null);
   const [majorOptions, setMajorOptions] = useState([]);
   const [loadingMajors, setLoadingMajors] = useState(false);
   const [photo, setPhoto] = useState(null);
@@ -289,14 +293,19 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
         formDataToSend.append('photo', photo);
       }
 
-      await api.post('/accounts/students/', formDataToSend, {
+      const { data } = await api.post('/accounts/students/', formDataToSend, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
 
-      toast.success('Student added successfully!');
-      onSuccess();
+      setAddedLogin({
+        name: formData.full_name.trim(),
+        collegeId: formData.username.trim(),
+        password: formData.password.trim(),
+        email: formData.email.trim(),
+        emailStatus: data.welcome_email,
+      });
     } catch (error) {
       console.error('Error adding student:', error);
       // Handle specific HTTP errors
@@ -327,6 +336,10 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
       setLoading(false);
     }
   };
+
+  if (addedLogin) {
+    return <StudentLoginDetails {...addedLogin} onDone={onSuccess} />;
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
@@ -374,7 +387,33 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
               <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                 <InputField label="College ID" name="username" required value={formData.username} onChange={handleChange} />
                 <InputField label="Email" name="email" type="email" value={formData.email} onChange={handleChange} />
-                <InputField label="Password" name="password" type="password" required value={formData.password} onChange={handleChange} />
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label htmlFor="student-password" className="text-sm font-medium text-gray-700">
+                      Password <span className="text-red-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, password: generatePassword() }))}
+                      className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                    >
+                      <RefreshCw className="w-3 h-3" /> New password
+                    </button>
+                  </div>
+                  <PasswordInput
+                    id="student-password"
+                    name="password"
+                    required
+                    autoComplete="new-password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <p className="md:col-span-3 text-xs text-gray-500">
+                  A random password is made for every new student. When you add the student, the College ID,
+                  password and LMS link are sent to the email address above.
+                </p>
               </div>
             )}
           </div>

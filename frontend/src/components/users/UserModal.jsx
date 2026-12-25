@@ -116,7 +116,7 @@ const UserModal = ({ account = null, isSelf = false, onClose, onSuccess }) => {
             <div className="p-4 text-sm text-blue-900 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
               <p>
                 A student needs a full student record (course, intake, fees). Add them on the
-                Students page. The College ID and password you enter there become their login.
+                Students page. The College ID and password there become their login.
               </p>
               <Link
                 to="/students?add=1"

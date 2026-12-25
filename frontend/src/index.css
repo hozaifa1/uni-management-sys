@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Microsoft Edge adds its own eye to password boxes; ours is always there. */
+input::-ms-reveal {
+  display: none;
+}
