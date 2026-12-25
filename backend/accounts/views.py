@@ -8,13 +8,16 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
 from django.db.models import Case, When
 
-from config.permissions import COORDINATOR, TEACHER, IsAdmin, OwnRecordsMixin, RolePermission
+from config.permissions import (
+    COORDINATOR, STUDENT, TEACHER, IsAdmin, OwnRecordsMixin, RolePermission, role_of,
+)
 
 from .emails import send_welcome_email
 from .models import User, Student
 from .serializers import (
     AccountSerializer, NewPasswordSerializer, UserSerializer, UserCreateSerializer, StudentSerializer,
-    StudentCreateSerializer, StudentUpdateSerializer, LoginSerializer, ChangePasswordSerializer
+    StudentCreateSerializer, StudentUpdateSerializer, LoginSerializer, ChangePasswordSerializer,
+    OwnProfileSerializer, WelcomeEmailSerializer
 )
 
 
@@ -102,6 +105,7 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR, TEACHER)
     add_roles = (COORDINATOR,)
+    add_actions = ('send_welcome_email',)
     student_actions = ('list', 'retrieve', 'profile')
     owner_lookup = 'user'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -118,19 +122,26 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
             return StudentCreateSerializer
         if self.action in ['update', 'partial_update']:
             return StudentUpdateSerializer
+        if role_of(self.request.user) == STUDENT:
+            return OwnProfileSerializer
         return StudentSerializer
     
     def create(self, request, *args, **kwargs):
-        """Add a student, then email them their College ID and password"""
+        """Add a student. The id lets the page send the welcome email next."""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         student = serializer.save()
-        # The student is saved by now, so a failed email never undoes it.
-        welcome_email = send_welcome_email(student, serializer.validated_data['password'])
-        return Response(
-            {**serializer.data, 'welcome_email': welcome_email},
-            status=status.HTTP_201_CREATED,
-        )
+        return Response({**serializer.data, 'id': student.pk}, status=status.HTTP_201_CREATED)
+    
+    @action(detail=True, methods=['post'])
+    def send_welcome_email(self, request, pk=None):
+        """Email a student their College ID and password"""
+        student = self.get_object()
+        serializer = WelcomeEmailSerializer(data=request.data, context={'student': student})
+        serializer.is_valid(raise_exception=True)
+        return Response({
+            'welcome_email': send_welcome_email(student, serializer.validated_data['password']),
+        })
     
     def destroy(self, request, *args, **kwargs):
         """
@@ -178,7 +189,8 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
         
         # Add additional data
         data = serializer.data
-        data['payments_count'] = student.payments.count()
+        if role_of(request.user) != STUDENT:
+            data['payments_count'] = student.payments.count()
         
         return Response(data)
 

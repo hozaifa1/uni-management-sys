@@ -21,7 +21,6 @@ class CourseViewSet(viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR, TEACHER)
     add_roles = (COORDINATOR,)
-    student_actions = ('list', 'retrieve', 'active')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['is_active']
     search_fields = ['name', 'code', 'description']

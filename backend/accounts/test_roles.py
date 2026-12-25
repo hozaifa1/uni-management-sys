@@ -32,11 +32,11 @@ ACCESS = {
     'LoginView': {'ACTS': 'logout', 'public': 'login'},
     'StudentViewSet': {
         'ACTS': 'list retrieve profile',
-        'AC': 'create',
+        'AC': 'create send_welcome_email',
         'A': 'update partial_update destroy',
     },
     'CourseViewSet': {
-        'ACTS': 'list retrieve active',
+        'ACT': 'list retrieve active',
         'AC': 'create',
         'A': 'update partial_update destroy',
     },
@@ -45,36 +45,32 @@ ACCESS = {
         'A': 'create update partial_update destroy',
     },
     'MajorMinorOptionViewSet': {
-        'ACTS': 'list retrieve by_course',
+        'ACT': 'list retrieve by_course',
         'AC': 'create',
         'A': 'update partial_update destroy',
     },
     'SubjectViewSet': {
-        'ACTS': 'list retrieve by_semester',
-        'ACT': 'results',
+        'ACT': 'list retrieve by_semester results',
         'AC': 'create',
         'A': 'update partial_update destroy',
     },
     'ExamViewSet': {
-        'ACTS': 'list retrieve upcoming',
-        'ACT': 'results statistics',
+        'ACT': 'list retrieve upcoming results statistics',
         'AC': 'create',
         'A': 'update partial_update destroy',
     },
     'ResultViewSet': {
-        'ACTS': 'list retrieve student_results report_card generate_report_card',
-        'ACT': 'create bulk_upload generate_bulk_report_cards',
+        'ACT': 'list retrieve student_results report_card generate_report_card '
+               'create bulk_upload generate_bulk_report_cards',
         'AT': 'update partial_update destroy',
     },
     'AttendanceViewSet': {
-        'ACTS': 'list retrieve student_attendance',
-        'ACT': 'create bulk_submit hierarchy roster history session_details',
+        'ACT': 'list retrieve student_attendance create bulk_submit hierarchy roster history session_details',
         'AT': 'update partial_update destroy update_status update_session_date '
               'delete_session',
     },
     'PaymentViewSet': {
-        'ACS': 'list retrieve recent student_payments',
-        'AC': 'create statistics',
+        'AC': 'list retrieve recent student_payments create statistics',
         'A': 'update partial_update destroy',
     },
     'ExpenseViewSet': {
@@ -88,8 +84,7 @@ ACCESS = {
         'AC': 'list retrieve create', 'A': 'update partial_update destroy',
     },
     'SemesterSummaryViewSet': {
-        'ACS': 'list retrieve',
-        'AC': 'create dues_overview',
+        'AC': 'list retrieve create dues_overview',
         'A': 'update partial_update destroy bulk_update_receivables',
     },
     'AdmissionRecordViewSet': {'AC': 'list retrieve'},
@@ -253,6 +248,7 @@ class AccessTableTests(RoleTestCase):
                 'create': {'username': 'S-9', 'password': PASSWORD, 'full_name': 'New One'},
                 'update': {'session': '2026-2027'},
                 'partial_update': {'session': '2026-2027'},
+                'send_welcome_email': {'password': PASSWORD},
             },
             'CourseViewSet': {'create': course, 'update': course},
             'TeacherViewSet': {
@@ -359,53 +355,24 @@ class StudentOwnRecordsTests(RoleTestCase):
     def setUp(self):
         self.as_role('S')
 
-    def test_lists_contain_only_own_records(self):
-        for path, key in (
-            ('accounts/students', 'id'), ('payments/payments', 'student'),
-            ('payments/payments/recent', 'student'),
-            ('payments/semester-summaries', 'student'),
-            ('academics/results', 'student'), ('academics/attendance', 'student'),
-        ):
+    def test_student_sees_only_their_own_profile(self):
+        for params in ({}, {'user': self.bob.user.pk}):
+            with self.subTest(params=params):
+                rows = self.client.get('/api/accounts/students/', params).json()['results']
+                self.assertLessEqual({row['id'] for row in rows}, {self.alice.pk})
+        for path in ('', 'profile/'):
             with self.subTest(path=path):
-                response = self.client.get(f'/api/{path}/')
-                self.assertEqual(response.status_code, 200, response.content)
-                owners = {row[key] for row in response.json()['results']}
-                self.assertEqual(owners, {self.alice.pk})
-
-                response = self.client.get(
-                    f'/api/{path}/', {'user': self.bob.user.pk, 'student': self.bob.pk})
-                self.assertNotIn(
-                    self.bob.pk, {row[key] for row in response.json()['results']})
-
-    def test_other_students_records_are_hidden(self):
-        bob = self.bob.pk
-        for path in (
-            f'accounts/students/{bob}/', f'accounts/students/{bob}/profile/',
-            f'payments/payments/{self.payments[bob].pk}/',
-            f'payments/semester-summaries/{self.summaries[bob].pk}/',
-            f'academics/results/{self.results[bob].pk}/',
-            f'academics/results/{self.results[bob].pk}/report_card/',
-            f'academics/attendance/{self.attendance[bob].pk}/',
-            f'academics/results/generate_report_card/?student_id={bob}',
-        ):
-            with self.subTest(path=path):
-                self.assertEqual(self.client.get(f'/api/{path}').status_code, 404)
-
-    def test_asking_for_another_student_returns_nothing_of_theirs(self):
-        params = {'student_id': self.bob.pk}
-        self.assertEqual(
-            self.client.get('/api/payments/payments/student_payments/', params).json(), [])
-        self.assertEqual(
-            self.client.get('/api/academics/results/student_results/', params).json()['count'],
-            0)
-        own = self.client.get('/api/academics/attendance/student_attendance/', params).json()
-        self.assertEqual(own['student_id'], self.alice.pk)
+                own = self.client.get(f'/api/accounts/students/{self.alice.pk}/{path}')
+                self.assertEqual(own.status_code, 200)
+                for field in ('semester_fee', 'monthly_tuition_fee', 'other_info',
+                              'payments_count'):
+                    self.assertNotIn(field, own.json())
+                other = self.client.get(f'/api/accounts/students/{self.bob.pk}/{path}')
+                self.assertEqual(other.status_code, 404)
 
     def test_student_login_without_a_profile_sees_nothing(self):
         self.client.force_authenticate(User.objects.create_user('orphan', role='STUDENT'))
-        for path in ('accounts/students', 'payments/payments', 'academics/results'):
-            with self.subTest(path=path):
-                self.assertEqual(self.client.get(f'/api/{path}/').json()['count'], 0)
+        self.assertEqual(self.client.get('/api/accounts/students/').json()['count'], 0)
 
     def test_nobody_can_raise_their_own_role(self):
         for letter in 'CTS':

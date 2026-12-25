@@ -32,7 +32,6 @@ class MajorMinorOptionViewSet(viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR, TEACHER)
     add_roles = (COORDINATOR,)
-    student_actions = ('list', 'retrieve', 'by_course')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'option_type', 'is_active']
     search_fields = ['name', 'code', 'description']
@@ -63,7 +62,6 @@ class SubjectViewSet(viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR, TEACHER)
     add_roles = (COORDINATOR,)
-    student_actions = ('list', 'retrieve', 'by_semester')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'course_code', 'semester', 'subject_type', 'major', 'is_active']
     search_fields = ['name', 'code', 'description']
@@ -109,7 +107,6 @@ class ExamViewSet(viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR, TEACHER)
     add_roles = (COORDINATOR,)
-    student_actions = ('list', 'retrieve', 'upcoming')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['exam_type', 'course', 'semester', 'subject', 'exam_date']
     search_fields = ['name', 'description', 'subject__name']
@@ -214,9 +211,6 @@ class ResultViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     add_roles = (COORDINATOR, TEACHER)
     change_roles = (TEACHER,)
     add_actions = ('bulk_upload',)
-    student_actions = (
-        'list', 'retrieve', 'student_results', 'report_card', 'generate_report_card',
-    )
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['student', 'exam', 'subject']
     search_fields = [
@@ -531,7 +525,6 @@ class AttendanceViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     add_roles = (COORDINATOR, TEACHER)
     change_roles = (TEACHER,)
     add_actions = ('bulk_submit',)
-    student_actions = ('list', 'retrieve', 'student_attendance')
     pagination_class = AttendancePagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['course', 'intake', 'semester', 'subject', 'date', 'status']

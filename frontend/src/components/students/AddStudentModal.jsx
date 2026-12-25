@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { X, Upload, User, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { X, Upload, User, ChevronDown, ChevronUp, Mail, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
 import PasswordInput from '../common/PasswordInput';
 import Select from '../common/Select';
 import StudentLoginDetails from './StudentLoginDetails';
+import { sendWelcomeEmail } from '../../utils/welcomeEmail';
 import { generatePassword } from '../../utils/passwords';
 import { INTAKE_OPTIONS } from '../../utils/intakes';
 
@@ -88,11 +89,11 @@ const SelectField = ({ label, name, options, required = false, placeholder = 'Se
 );
 
 const AddStudentModal = ({ onClose, onSuccess }) => {
-  const [formData, setFormData] = useState(() => ({
+  const [formData, setFormData] = useState({
     // Account info
     username: '',
     email: '',
-    password: generatePassword(),
+    password: '',
     full_name: '',
     phone_number: '',
     // New fields
@@ -148,7 +149,7 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
     hsc_board: '',
     // Other
     other_info: '',
-  }));
+  });
   const [addedLogin, setAddedLogin] = useState(null);
   const [majorOptions, setMajorOptions] = useState([]);
   const [loadingMajors, setLoadingMajors] = useState(false);
@@ -218,6 +219,15 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  // A password belongs to a College ID, so it comes and goes with it.
+  const handleCollegeIdChange = ({ target: { value } }) => {
+    setFormData((prev) => ({
+      ...prev,
+      username: value,
+      password: value.trim() ? prev.password || generatePassword() : '',
+    }));
+  };
+
   const handlePhotoChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -258,11 +268,12 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
     setFormData(prev => ({ ...prev, course: value, intake: '', major: '' }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e, sendEmail = false) => {
     e.preventDefault();
     
     // Validate form and show errors as toast
     const validationErrors = validateForm();
+    if (sendEmail && !formData.email.trim()) validationErrors.push('Email is required to send the login details');
     if (validationErrors.length > 0) {
       validationErrors.forEach(err => toast.error(err));
       return;
@@ -299,12 +310,14 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
         },
       });
 
+      const password = formData.password.trim();
       setAddedLogin({
+        studentId: data.id,
         name: formData.full_name.trim(),
         collegeId: formData.username.trim(),
-        password: formData.password.trim(),
+        password,
         email: formData.email.trim(),
-        emailStatus: data.welcome_email,
+        initialStatus: sendEmail ? await sendWelcomeEmail(data.id, password) : null,
       });
     } catch (error) {
       console.error('Error adding student:', error);
@@ -385,7 +398,7 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
             />
             {expandedSections.account && (
               <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                <InputField label="College ID" name="username" required value={formData.username} onChange={handleChange} />
+                <InputField label="College ID" name="username" required value={formData.username} onChange={handleCollegeIdChange} />
                 <InputField label="Email" name="email" type="email" value={formData.email} onChange={handleChange} />
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -395,7 +408,8 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
                     <button
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, password: generatePassword() }))}
-                      className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
+                      disabled={!formData.username.trim()}
+                      className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400"
                     >
                       <RefreshCw className="w-3 h-3" /> New password
                     </button>
@@ -407,12 +421,22 @@ const AddStudentModal = ({ onClose, onSuccess }) => {
                     autoComplete="new-password"
                     value={formData.password}
                     onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    disabled={!formData.username.trim()}
+                    placeholder="Enter the College ID first"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50"
                   />
+                  <button
+                    type="button"
+                    onClick={(e) => handleSubmit(e, true)}
+                    disabled={loading || !formData.username.trim()}
+                    className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Mail className="w-4 h-4" /> Add student & send email
+                  </button>
                 </div>
                 <p className="md:col-span-3 text-xs text-gray-500">
-                  A random password is made for every new student. When you add the student, the College ID,
-                  password and LMS link are sent to the email address above.
+                  The button under the password saves the student and emails them their College ID, password and
+                  LMS link. Add Student at the bottom saves without sending an email.
                 </p>
               </div>
             )}

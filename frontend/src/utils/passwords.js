@@ -1,22 +1,10 @@
-// Without 0/O, 1/l/I and similar pairs, which are easy to misread.
-const LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-const DIGITS = '23456789';
-
-const pick = (characters) => {
-  // Skip the uneven tail, so every character is equally likely.
-  const limit = 256 - (256 % characters.length);
-  let byte;
+/** Six random digits, such as "048213". */
+export const generatePassword = () => {
+  // Skip the uneven tail, so every number is equally likely.
+  const limit = 4294000000;
+  let number;
   do {
-    [byte] = crypto.getRandomValues(new Uint8Array(1));
-  } while (byte >= limit);
-  return characters[byte % characters.length];
+    [number] = crypto.getRandomValues(new Uint32Array(1));
+  } while (number >= limit);
+  return String(number % 1000000).padStart(6, '0');
 };
-
-/**
- * A random password such as "kTq7-Wmx4-Rb29". There are so many possible ones
- * that two students getting the same password is not a practical concern.
- */
-export const generatePassword = () =>
-  Array.from({ length: 3 }, () =>
-    pick(LETTERS) + pick(LETTERS) + pick(LETTERS + DIGITS) + pick(DIGITS)
-  ).join('-');

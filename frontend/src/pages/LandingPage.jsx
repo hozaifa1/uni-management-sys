@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Logo from '../components/common/Logo';
 import { INSTITUTE } from '../utils/branding';
@@ -196,44 +196,13 @@ const LandingPage = () => {
         gradient: 'from-cyan-500 to-cyan-600',
         iconBg: 'bg-cyan-400'
       }
-    ],
-    STUDENT: [
-      {
-        name: 'Dashboard',
-        href: '/student/dashboard',
-        icon: Home,
-        description: 'Your academic overview',
-        gradient: 'from-blue-500 to-blue-600',
-        iconBg: 'bg-blue-400'
-      },
-      {
-        name: 'My Results',
-        href: '/student/results',
-        icon: BookOpen,
-        description: 'View your exam results and grades',
-        gradient: 'from-rose-500 to-rose-600',
-        iconBg: 'bg-rose-400'
-      },
-      {
-        name: 'My Fees',
-        href: '/student/payments',
-        icon: DollarSign,
-        description: 'View fee history and dues',
-        gradient: 'from-green-500 to-green-600',
-        iconBg: 'bg-green-400'
-      },
-      {
-        name: 'My Attendance',
-        href: '/student/attendance',
-        icon: ClipboardCheck,
-        description: 'Track your attendance records',
-        gradient: 'from-purple-500 to-purple-600',
-        iconBg: 'bg-purple-400'
-      }
     ]
   };
 
-  const modules = moduleConfigs[userRole] || moduleConfigs.STUDENT;
+  // Students have a single page, so there is nothing to choose from.
+  if (userRole === 'STUDENT') return <Navigate to="/student/profile" replace />;
+
+  const modules = moduleConfigs[userRole];
 
   const handleModuleClick = (href) => {
     navigate(href);
@@ -266,7 +235,6 @@ const LandingPage = () => {
                   {userRole === 'ADMIN' && ' Manage your institution efficiently.'}
                   {userRole === 'COORDINATOR' && ' You can view and add records.'}
                   {userRole === 'TEACHER' && ' Track your classes and student progress.'}
-                  {userRole === 'STUDENT' && ' Stay on top of your academics.'}
                 </p>
               </div>
               

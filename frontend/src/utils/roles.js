@@ -12,7 +12,7 @@ export const ROLE_DESCRIPTIONS = {
   ADMIN: 'Can do everything, including managing users.',
   COORDINATOR: 'Can view and add records, but never edit or delete them.',
   TEACHER: 'Can view students and reports, and add, edit and delete results and attendance.',
-  STUDENT: 'Can only view their own profile, fees, results and attendance.',
+  STUDENT: 'Can only view their own profile.',
 };
 
 export const roleOf = (user) => (user?.is_superuser ? 'ADMIN' : user?.role || 'STUDENT');

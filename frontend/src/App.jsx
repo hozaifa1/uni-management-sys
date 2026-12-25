@@ -14,10 +14,6 @@ import ExpensesPage from './pages/ExpensesPage';
 import ReportsPage from './pages/ReportsPage';
 import AttendancePage from './pages/AttendancePage';
 import UsersPage from './pages/UsersPage';
-import StudentDashboard from './pages/student/StudentDashboard';
-import MyResults from './pages/student/MyResults';
-import MyPayments from './pages/student/MyPayments';
-import MyAttendance from './pages/student/MyAttendance';
 import MyProfile from './pages/student/MyProfile';
 import TeacherDashboard from './pages/teacher/TeacherDashboard';
 import { useAuth } from './context/AuthContext';
@@ -173,47 +169,6 @@ function App() {
           
           {/* Student Portal Routes */}
           <Route
-            path="/student/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT']}>
-                <DashboardLayout>
-                  <StudentDashboard />
-                </DashboardLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/results"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT']}>
-                <DashboardLayout>
-                  <MyResults />
-                </DashboardLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/payments"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT']}>
-                <DashboardLayout>
-                  <MyPayments />
-                </DashboardLayout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/attendance"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT']}>
-                <DashboardLayout>
-                  <MyAttendance />
-                </DashboardLayout>
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
             path="/student/profile"
             element={
               <ProtectedRoute allowedRoles={['STUDENT']}>
@@ -235,10 +190,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-
-          {/* Legacy student routes - redirect to new paths */}
-          <Route path="/my-results" element={<Navigate to="/student/results" replace />} />
-          <Route path="/my-payments" element={<Navigate to="/student/payments" replace />} />
 
           {/* Default redirect */}
           <Route path="/" element={<DefaultRedirect />} />

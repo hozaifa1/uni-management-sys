@@ -27,10 +27,17 @@ class WelcomeEmailTests(APITestCase):
         self.assertEqual(response.status_code, 201, response.content)
         self.assertTrue(Student.objects.filter(user__username='S-9').exists())
         self.assertNotIn('password', response.json())
+        self.assertEqual(mail.outbox, [], 'adding a student must not send anything')
+        self.url = f"/api/accounts/students/{response.json()['id']}/send_welcome_email/"
+
+    def add_and_send(self, **student):
+        self.add_student(**student)
+        response = self.client.post(self.url, {'password': NEW_PASSWORD})
+        self.assertEqual(response.status_code, 200, response.content)
         return response.json()['welcome_email']
 
     def test_login_details_are_emailed_and_work(self):
-        self.assertEqual(self.add_student(), 'sent')
+        self.assertEqual(self.add_and_send(), 'sent')
         [message] = mail.outbox
         self.assertEqual(message.to, ['new@example.test'])
         for text in ('New One', 'S-9', NEW_PASSWORD, 'https://igmis-lms.vercel.app'):
@@ -42,17 +49,22 @@ class WelcomeEmailTests(APITestCase):
         self.assertEqual(self.client.post('/api/token/', {
             'username': 'S-9', 'password': NEW_PASSWORD}).status_code, 200)
 
+    def test_a_wrong_password_is_never_emailed(self):
+        self.add_student()
+        self.assertEqual(self.client.post(self.url, {'password': '123456'}).status_code, 400)
+        self.assertEqual(mail.outbox, [])
+
     def test_student_is_added_when_no_email_can_be_sent(self):
-        self.assertEqual(self.add_student(email=''), 'no_address')
+        self.assertEqual(self.add_and_send(email=''), 'no_address')
         self.assertEqual(mail.outbox, [])
 
     @override_settings(EMAIL_HOST_PASSWORD='')
     def test_student_is_added_before_an_email_account_is_set_up(self):
-        self.assertEqual(self.add_student(), 'not_set_up')
+        self.assertEqual(self.add_and_send(), 'not_set_up')
         self.assertEqual(mail.outbox, [])
 
     def test_mail_server_trouble_keeps_the_student_and_hides_the_password(self):
         with patch('accounts.emails.EmailMultiAlternatives.send', side_effect=OSError('down')), \
                 self.assertLogs('accounts.emails', 'ERROR') as logs:
-            self.assertEqual(self.add_student(), 'failed')
+            self.assertEqual(self.add_and_send(), 'failed')
         self.assertNotIn(NEW_PASSWORD, ''.join(logs.output))

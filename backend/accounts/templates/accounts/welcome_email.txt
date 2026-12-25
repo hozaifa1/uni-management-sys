@@ -14,10 +14,7 @@ HOW TO SIGN IN
 3. Press Sign In.
 
 WHAT YOU CAN DO
-- My Profile: check your personal and academic details
-- My Results: see your exam results
-- My Fees: see your payments
-- My Attendance: follow your class attendance
+See your own student profile: your personal details, course, intake, semester, registration number and contact details. Tell the office if anything is wrong.
 
 Keep this email safe and do not share your password with anyone. If you cannot sign in, or need a new password, contact the IGMIS office at {{ contact_email }}.
 

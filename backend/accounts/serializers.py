@@ -175,6 +175,19 @@ class StudentSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'student_id', 'created_at', 'updated_at']
 
 
+class OwnProfileSerializer(StudentSerializer):
+    """
+    What students get about themselves: no fees and no office notes
+    """
+    class Meta(StudentSerializer.Meta):
+        fields = [
+            field for field in StudentSerializer.Meta.fields if field not in (
+                'total_program_fee', 'semester_fee', 'monthly_tuition_fee',
+                'fee_waiver', 'other_info',
+            )
+        ]
+
+
 PHONE_FIELDS = ('phone_number', 'father_phone', 'mother_phone', 'guardian_phone')
 
 
@@ -368,6 +381,19 @@ class StudentUpdateSerializer(serializers.ModelSerializer):
             if field in data and data[field] == '':
                 data[field] = None
         return super().to_internal_value(data)
+
+
+class WelcomeEmailSerializer(serializers.Serializer):
+    """
+    The password to email. It must be the student's real one, because only a
+    scrambled copy is stored.
+    """
+    password = serializers.CharField(write_only=True, style={'input_type': 'password'})
+    
+    def validate_password(self, value):
+        if not self.context['student'].user.check_password(value):
+            raise serializers.ValidationError("This is not the student's current password.")
+        return value
 
 
 class LoginSerializer(serializers.Serializer):

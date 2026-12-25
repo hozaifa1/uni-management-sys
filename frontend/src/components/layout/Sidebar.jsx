@@ -53,11 +53,7 @@ const Sidebar = () => {
       { name: 'Reports', href: '/reports', icon: BarChart3 },
     ],
     STUDENT: [
-      { name: 'Dashboard', href: '/student/dashboard', icon: Home },
       { name: 'My Profile', href: '/student/profile', icon: User },
-      { name: 'My Results', href: '/student/results', icon: BookOpen },
-      { name: 'My Fees', href: '/student/payments', icon: DollarSign },
-      { name: 'My Attendance', href: '/student/attendance', icon: ClipboardCheck },
     ],
   };
 

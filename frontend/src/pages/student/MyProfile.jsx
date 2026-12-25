@@ -102,8 +102,8 @@ const MyProfile = () => {
           </div>
           <div className="space-y-2 text-sm text-gray-700">
             <div className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-gray-400" />
-              <span>{studentData.user?.email || 'N/A'}</span>
+              <Mail className="w-4 h-4 text-gray-400 shrink-0" />
+              <span className="min-w-0 break-all">{studentData.user?.email || 'N/A'}</span>
             </div>
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-gray-400" />

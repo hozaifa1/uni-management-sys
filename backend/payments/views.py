@@ -42,7 +42,6 @@ class PaymentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR,)
     add_roles = (COORDINATOR,)
-    student_actions = ('list', 'retrieve', 'recent', 'student_payments')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['student', 'payment_method', 'payment_date', 'fee_type', 'semester']
     search_fields = [
@@ -324,7 +323,6 @@ class SemesterSummaryViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
     permission_classes = [RolePermission]
     read_roles = (COORDINATOR,)
     add_roles = (COORDINATOR,)
-    student_actions = ('list', 'retrieve')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['student', 'semester', 'program', 'intake_batch']
     search_fields = ['student__roll_number', 'student__full_name']
