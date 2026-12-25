@@ -51,7 +51,9 @@ const StudentsPage = () => {
     try {
       setLoading(true);
       const response = await api.get('/accounts/students/', { params: { page_size: 10000 } });
-      setStudents(response.data.results || response.data || []);
+      const all = response.data.results || response.data || [];
+      // Switched-off students keep their records; admins find them on Users & Roles.
+      setStudents(all.filter((student) => student.user?.is_active !== false));
     } catch (error) {
       console.error('Error fetching students:', error);
     } finally {
@@ -108,8 +110,15 @@ const StudentsPage = () => {
 
   const handleDeleteConfirm = async () => {
     try {
-      await api.delete(`/accounts/students/${deleteConfirm.id}/`);
-      toast.success('Student deleted successfully');
+      const { data } = await api.delete(`/accounts/students/${deleteConfirm.id}/`);
+      if (data?.deactivated) {
+        toast.success(
+          'Student switched off and hidden from this list. Their payments and other records are kept. You can switch them back on in Users & Roles.',
+          { duration: 8000 },
+        );
+      } else {
+        toast.success('Student permanently deleted');
+      }
       fetchStudents();
     } catch (error) {
       console.error('Error deleting student:', error);
@@ -536,7 +545,7 @@ const StudentsPage = () => {
         onClose={() => setDeleteConfirm({ open: false, id: null })}
         onConfirm={handleDeleteConfirm}
         title="Delete Student"
-        message="Are you sure you want to delete this student? This action cannot be undone."
+        message="A student with no payments, results, attendance or other records is permanently deleted, which cannot be undone. Otherwise their records are kept: their login is switched off and they are hidden from this list."
         confirmText="Delete"
         type="danger"
       />

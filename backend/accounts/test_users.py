@@ -4,6 +4,7 @@ from rest_framework.test import APIClient, APITestCase
 from academics.models import MajorMinorOption
 from accounts.models import Student, User
 from accounts.test_roles import PASSWORD, make_student
+from payments.models import AdmissionRecord, Payment, SemesterSummary
 
 URL = '/api/accounts/users/'
 OTHER_PASSWORD = 'brisk-Lantern-72'
@@ -139,6 +140,29 @@ class UserManagementTests(APITestCase):
         self.assertIsNone(self.sign_in('worker', PASSWORD))
         self.edit(self.worker, is_active=True)
         self.assertIsNotNone(self.sign_in('worker', PASSWORD))
+
+    def test_deleting_a_student_keeps_any_records(self):
+        records = (
+            lambda student: Payment.objects.create(
+                student=student, payment_date='2026-01-05', amount_paid=100, fee_type='tuition'),
+            lambda student: SemesterSummary.objects.create(student=student, semester='1st Sem'),
+            lambda student: AdmissionRecord.objects.create(student=student),
+        )
+        for number, add_record in enumerate(records, start=50):
+            student = make_student(number, 'Kept')
+            record = add_record(student)
+            with self.subTest(record=type(record).__name__):
+                response = self.client.delete(f'/api/accounts/students/{student.pk}/')
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.json()['deactivated'])
+                student.user.refresh_from_db()
+                self.assertFalse(student.user.is_active)
+                self.assertTrue(type(record).objects.filter(pk=record.pk).exists())
+
+    def test_deleting_a_student_without_records_removes_them(self):
+        response = self.client.delete(f'/api/accounts/students/{self.student.pk}/')
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(User.objects.filter(pk=self.student.user_id).exists())
 
     def test_admins_cannot_lock_themselves_out(self):
         User.objects.create_user('boss2', role='ADMIN')

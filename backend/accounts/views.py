@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
-from django.db.models import Case, When
+from django.db.models import Case, ProtectedError, When
 
 from config.permissions import (
     COORDINATOR, STUDENT, TEACHER, IsAdmin, OwnRecordsMixin, RolePermission, role_of,
@@ -149,38 +149,24 @@ class StudentViewSet(OwnRecordsMixin, viewsets.ModelViewSet):
         """
         Safely remove a student.
 
-        Students with any history (payments, results, attendance) are
-        DEACTIVATED instead of hard-deleted so their records cannot vanish.
-        Only fully-empty student profiles can be hard-deleted.
+        The database refuses to delete a student with any history (payments,
+        semester totals, results, attendance, admission record). They are
+        DEACTIVATED instead, so their records cannot vanish.
         """
-        student = self.get_object()
-        user = student.user
-
-        has_payments = student.payments.exists()
-        has_results = student.results.exists()
-        has_attendance = student.attendances.exists()
-        has_history = has_payments or has_results or has_attendance
-
-        if has_history:
+        user = self.get_object().user
+        try:
             with transaction.atomic():
-                user.is_active = False
-                user.save(update_fields=['is_active', 'updated_at'])
-            return Response(
-                {
-                    'message': (
-                        'Student has historical records and was deactivated '
-                        'instead of deleted to preserve data integrity.'
-                    ),
-                    'deactivated': True,
-                    'has_payments': has_payments,
-                    'has_results': has_results,
-                    'has_attendance': has_attendance,
-                },
-                status=status.HTTP_200_OK,
-            )
-
-        with transaction.atomic():
-            user.delete()
+                user.delete()
+        except ProtectedError:
+            user.is_active = False
+            user.save(update_fields=['is_active', 'updated_at'])
+            return Response({
+                'message': (
+                    'Student has historical records and was deactivated '
+                    'instead of deleted to preserve data integrity.'
+                ),
+                'deactivated': True,
+            })
         return Response(status=status.HTTP_204_NO_CONTENT)
     
     @action(detail=True, methods=['get'])
