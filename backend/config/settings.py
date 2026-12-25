@@ -374,13 +374,14 @@ if not DEBUG:
 
 
 # Email
-# Nothing is sent until EMAIL_HOST_USER and EMAIL_HOST_PASSWORD are set. For
-# Gmail the password is an app password, not the one used to sign in.
-EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+# Nothing is sent until EMAIL_HOST_USER and EMAIL_HOST_PASSWORD are set. The
+# igmis.edu.bd mailboxes are on Hostinger, so these are the full address and
+# the password of that mailbox.
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.hostinger.com')
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').replace(' ', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
 EMAIL_TIMEOUT = 8  # the admin waits for this, and Vercel stops slow requests
 DEFAULT_FROM_EMAIL = f'IGMIS LMS <{EMAIL_HOST_USER}>'
 EMAIL_REPLY_TO = 'info@igmis.edu.bd'
