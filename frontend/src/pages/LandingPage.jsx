@@ -1,5 +1,6 @@
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import CreditLine from '../components/common/CreditLine';
 import Logo from '../components/common/Logo';
 import { INSTITUTE } from '../utils/branding';
 import { ROLE_LABELS, roleOf } from '../utils/roles';
@@ -315,6 +316,7 @@ const LandingPage = () => {
           <p className="text-gray-500 text-sm">
             © {new Date().getFullYear()} IGMIS LMS. All rights reserved.
           </p>
+          <CreditLine className="mt-2" />
         </div>
       </div>
     </div>

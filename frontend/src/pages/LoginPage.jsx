@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import CreditLine from '../components/common/CreditLine';
 import Logo from '../components/common/Logo';
 import PasswordInput from '../components/common/PasswordInput';
 import { INSTITUTE } from '../utils/branding';
@@ -123,6 +124,7 @@ const LoginPage = () => {
         <p className="text-center text-sm text-gray-600 mt-6">
           &copy; {new Date().getFullYear()} IGMIS LMS. All rights reserved.
         </p>
+        <CreditLine className="mt-2" />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { AlertTriangle, RefreshCcw, Home } from 'lucide-react';
+import CreditLine from './CreditLine';
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -82,6 +83,7 @@ class ErrorBoundary extends Component {
             <p className="mt-6 text-sm text-gray-500 text-center">
               If this problem persists, please contact support.
             </p>
+            <CreditLine className="mt-4" />
           </div>
         </div>
       );

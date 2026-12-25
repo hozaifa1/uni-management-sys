@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, ChevronDown, User, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ROLE_LABELS, roleOf } from '../../utils/roles';
+import CreditLine from '../common/CreditLine';
 import Sidebar from './Sidebar';
 
 const DashboardLayout = ({ children }) => {
@@ -111,6 +112,10 @@ const DashboardLayout = ({ children }) => {
         <main className="flex-1 overflow-y-auto bg-gray-50 p-6">
           {children}
         </main>
+
+        <footer className="bg-white border-t border-gray-200 px-6 py-2">
+          <CreditLine />
+        </footer>
       </div>
     </div>
   );
