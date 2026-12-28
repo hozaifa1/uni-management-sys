@@ -228,16 +228,11 @@ const AttendanceReport = ({ params, filterSummary, refreshKey, onSelectStudent, 
         ['Absent', totals.absent.toLocaleString()],
         ['Attendance', `${totals.attendance_rate}%`],
       ],
-      sections: [
-        ...(studentSelected
-          ? STUDENT_VIEWS
-          : ['courses', 'intakes', 'semesters', 'subjects', 'classes', 'students']
-        ).map((name) => ({
-          title: VIEWS[name].title,
-          head: heads(VIEWS[name].columns),
-          body: cells(VIEWS[name].columns, rowsFor(name)),
-        })),
-      ],
+      sections: (studentSelected ? STUDENT_VIEWS : ['students']).map((name) => ({
+        title: VIEWS[name].title,
+        head: heads(VIEWS[name].columns),
+        body: cells(VIEWS[name].columns, rowsFor(name)),
+      })),
     });
   };
 
